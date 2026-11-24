@@ -1399,4 +1399,38 @@
         <item>Study for 15 minutes</item>
         <item>Do one Pomodoro of real work</item>
     </string-array>
+    <string name="focus_modes">Focus modes</string>
+    <string name="focus_modes_empty">Modes like Study or Sleep only show the apps you pick in the drawer and search</string>
+    <string name="focus_add">Add focus mode</string>
+    <string name="focus_name">Name</string>
+    <string name="focus_name_hint">e.g. Study</string>
+    <string name="focus_start">Start now</string>
+    <string name="focus_start_summary">Everything except the allowed apps leaves the drawer and search</string>
+    <string name="focus_start_title">Start %1$s for…</string>
+    <string name="focus_status_on">On</string>
+    <string name="focus_end">End</string>
+    <string name="focus_until">until %1$s</string>
+    <string name="focus_until_ended">Until I end it</string>
+    <string name="focus_allowed_apps">Allowed apps</string>
+    <string name="focus_allowed_apps_hint">Only these show up in the drawer and search. Others still open from favorites, but always through the pause screen.</string>
+    <string name="focus_schedule">Schedule</string>
+    <string name="focus_schedule_enabled">Turn on automatically</string>
+    <string name="focus_schedule_from">From</string>
+    <string name="focus_schedule_to">To</string>
+    <string name="focus_delete">Delete focus mode</string>
+    <string name="focus_delete_confirm">Delete %1$s?</string>
+    <string name="focus_banner_title">%1$s is on</string>
+    <string name="focus_pause_not_allowed">Not part of %1$s</string>
+    <plurals name="focus_allowed_count">
+        <item quantity="one">1 app allowed</item>
+        <item quantity="other">%1$d apps allowed</item>
+    </plurals>
+    <plurals name="focus_duration_minutes">
+        <item quantity="one">1 minute</item>
+        <item quantity="other">%1$d minutes</item>
+    </plurals>
+    <plurals name="focus_duration_hours">
+        <item quantity="one">1 hour</item>
+        <item quantity="other">%1$d hours</item>
+    </plurals>
 </resources>

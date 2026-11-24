@@ -125,6 +125,7 @@ fun SearchColumn(
     val hiddenResults = viewModel.hiddenResults
 
     val bestMatch by viewModel.bestMatch
+    val activeFocus by viewModel.activeFocus.collectAsState()
 
     val query by viewModel.searchQuery
     val isSearchEmpty by viewModel.isSearchEmpty
@@ -186,9 +187,9 @@ fun SearchColumn(
     SideEffect {
         drawerVM.allAppKeys = allAppKeys
     }
-    LaunchedEffect(drawerGridShown) {
-        drawerVM.canEdit.value = drawerGridShown
-        if (!drawerGridShown) drawerVM.stopEditing()
+    LaunchedEffect(drawerGridShown, activeFocus) {
+        drawerVM.canEdit.value = drawerGridShown && activeFocus == null
+        if (!drawerGridShown || activeFocus != null) drawerVM.stopEditing()
     }
     DisposableEffect(Unit) {
         onDispose {
@@ -304,6 +305,17 @@ fun SearchColumn(
                 } else {
                     // Empty item to maintain scroll position
                     item(key = "favorites") {
+                    }
+                }
+
+                val focus = activeFocus
+                if (focus != null && isSearchEmpty && allAppsEnabled) {
+                    item(key = "focus-banner") {
+                        de.mm20.launcher2.ui.mindfullaunch.FocusBanner(
+                            focus = focus,
+                            onEnd = { viewModel.endFocus() },
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        )
                     }
                 }
 

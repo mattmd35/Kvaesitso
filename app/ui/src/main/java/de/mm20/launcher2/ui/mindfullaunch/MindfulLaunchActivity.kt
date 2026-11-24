@@ -110,6 +110,7 @@ class MindfulLaunchActivity : BaseActivity() {
         val timeToday = mindfulLaunch.foregroundTimeToday(packageName)
         val phrase = MindfulText.phrase(this, data?.spicy == true)
         val instead = InsteadContent.load(this, data, packageName)
+        val focusName = mindfulLaunch.focusBlocking(packageName)?.mode?.name
 
         setContent {
             LauncherTheme {
@@ -131,6 +132,7 @@ class MindfulLaunchActivity : BaseActivity() {
                         unlockMath = data?.unlockMath == true,
                         unlockTyping = data?.unlockTyping == true,
                         instead = instead,
+                        focusName = focusName,
                         onOpenInstead = { openInstead(it) },
                         icon = { ShapedLauncherIcon(size = iconSize, icon = { icon }) },
                         onOpen = { open() },
@@ -225,6 +227,7 @@ private fun PauseScreen(
     unlockMath: Boolean,
     unlockTyping: Boolean,
     instead: InsteadContent?,
+    focusName: String?,
     onOpenInstead: (String) -> Unit,
     icon: @Composable () -> Unit,
     onOpen: () -> Unit,
@@ -294,6 +297,15 @@ private fun PauseScreen(
                 icon()
             }
             Spacer(Modifier.height(32.dp))
+            if (focusName != null) {
+                Text(
+                    text = stringResource(R.string.focus_pause_not_allowed, focusName),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.tertiary,
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(Modifier.height(8.dp))
+            }
             Text(
                 text = phrase,
                 style = MaterialTheme.typography.headlineMedium,

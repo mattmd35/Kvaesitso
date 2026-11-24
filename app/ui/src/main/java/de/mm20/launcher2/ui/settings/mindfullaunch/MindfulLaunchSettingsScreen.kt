@@ -69,6 +69,9 @@ class MindfulLaunchSettingsScreenVM : ViewModel(), KoinComponent {
     private val iconService: IconService by inject()
 
     val data = mindfulLaunch.data
+    val activeFocus = mindfulLaunch.activeFocus
+
+    fun addFocusMode(name: String): String = mindfulLaunch.addFocusMode(name)
 
     fun setEnabled(enabled: Boolean) = mindfulLaunch.setEnabled(enabled)
     fun setDelay(seconds: Int) = mindfulLaunch.setDelay(seconds)
@@ -105,6 +108,9 @@ fun MindfulLaunchSettingsScreen() {
     var showPicker by rememberSaveable { mutableStateOf(false) }
     var showInsteadPicker by rememberSaveable { mutableStateOf(false) }
     var showTaskDialog by rememberSaveable { mutableStateOf(false) }
+    var showAddFocus by rememberSaveable { mutableStateOf(false) }
+    val activeFocus by viewModel.activeFocus.collectAsStateWithLifecycle()
+    val backStack = de.mm20.launcher2.ui.locals.LocalBackStack.current
     val context = LocalContext.current
     val nfcAdapter = remember { NfcAdapter.getDefaultAdapter(context) }
 
@@ -169,6 +175,30 @@ fun MindfulLaunchSettingsScreen() {
                     title = stringResource(R.string.mindful_launch_add_app),
                     icon = R.drawable.add_24px,
                     onClick = { showPicker = true },
+                )
+            }
+        }
+        item {
+            PreferenceCategory(stringResource(R.string.focus_modes)) {
+                if (data.focusModes.isEmpty()) {
+                    Preference(
+                        title = { Text(stringResource(R.string.focus_modes_empty)) },
+                        enabled = false,
+                    )
+                }
+                for (mode in data.focusModes) {
+                    val isActive = activeFocus?.mode?.id == mode.id
+                    Preference(
+                        title = mode.name,
+                        summary = focusModeSummary(context, mode, activeFocus?.endsAt, isActive),
+                        icon = if (isActive) R.drawable.do_not_disturb_on_24px else R.drawable.schedule_24px,
+                        onClick = { backStack.add(FocusModeSettingsRoute(mode.id)) },
+                    )
+                }
+                Preference(
+                    title = stringResource(R.string.focus_add),
+                    icon = R.drawable.add_24px,
+                    onClick = { showAddFocus = true },
                 )
             }
         }
@@ -375,6 +405,37 @@ fun MindfulLaunchSettingsScreen() {
                 end = 16.dp,
                 bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
             ),
+        )
+    }
+
+    if (showAddFocus) {
+        var name by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { showAddFocus = false },
+            title = { Text(stringResource(R.string.focus_add)) },
+            text = {
+                androidx.compose.material3.OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    singleLine = true,
+                    placeholder = { Text(stringResource(R.string.focus_name_hint)) },
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = name.isNotBlank(),
+                    onClick = {
+                        showAddFocus = false
+                        val id = viewModel.addFocusMode(name)
+                        backStack.add(FocusModeSettingsRoute(id))
+                    },
+                ) { Text(stringResource(android.R.string.ok)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showAddFocus = false }) {
+                    Text(stringResource(android.R.string.cancel))
+                }
+            },
         )
     }
 

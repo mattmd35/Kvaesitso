@@ -58,6 +58,7 @@ import org.koin.core.component.inject
 class SearchVM : ViewModel(), KoinComponent {
 
     private val favoritesService: FavoritesService by inject()
+    private val mindfulLaunch: de.mm20.launcher2.mindfullaunch.MindfulLaunch by inject()
     private val searchableRepository: SavableSearchableRepository by inject()
     private val permissionsManager: PermissionsManager by inject()
     private val profileManager: ProfileManager by inject()
@@ -134,6 +135,23 @@ class SearchVM : ViewModel(), KoinComponent {
     val filterBarItems = searchFilterSettings.filterBarItems
 
     val bestMatch = mutableStateOf<Searchable?>(null)
+
+    /**
+     * While a focus mode is on, apps it doesn't allow are left out of the drawer and search.
+     */
+    val activeFocus = mindfulLaunch.activeFocus
+
+    fun endFocus() = mindfulLaunch.endFocus()
+
+    private fun <T : SavableSearchable> List<T>.focusFiltered(
+        focus: de.mm20.launcher2.mindfullaunch.ActiveFocus?,
+    ): List<T> {
+        if (focus == null) return this
+        return filter { item ->
+            val pkg = de.mm20.launcher2.ui.mindfullaunch.MindfulLaunchGate.packageOf(item)
+            pkg == null || focus.allows(pkg)
+        }
+    }
 
     val selectedAppProfileType = mutableStateOf(Profile.Type.Personal)
 
@@ -221,24 +239,25 @@ class SearchVM : ViewModel(), KoinComponent {
 
                 allApps
                     .combine(hiddenItemKeys) { results, hiddenKeys -> results to hiddenKeys }
-                    .collectLatest { (results, hiddenKeys) ->
+                    .combine(activeFocus) { pair, focus -> Triple(pair.first, pair.second, focus) }
+                    .collectLatest { (results, hiddenKeys, focus) ->
                         val hiddenItems = mutableListOf<SavableSearchable>()
 
-                        val (hiddenApps, apps) = results.standardProfileApps.partition {
+                        val (hiddenApps, apps) = results.standardProfileApps.focusFiltered(focus).partition {
                             hiddenKeys.contains(
                                 it.key
                             )
                         }
                         hiddenItems += hiddenApps
 
-                        val (hiddenWorkApps, workApps) = results.workProfileApps.partition {
+                        val (hiddenWorkApps, workApps) = results.workProfileApps.focusFiltered(focus).partition {
                             hiddenKeys.contains(
                                 it.key
                             )
                         }
                         hiddenItems += hiddenWorkApps
 
-                        val (hiddenPrivateApps, privateApps) = results.privateSpaceApps.partition {
+                        val (hiddenPrivateApps, privateApps) = results.privateSpaceApps.focusFiltered(focus).partition {
                             hiddenKeys.contains(
                                 it.key
                             )
@@ -263,7 +282,8 @@ class SearchVM : ViewModel(), KoinComponent {
                     previousResults,
                 )
                     .combine(hiddenItemKeys) { results, hiddenKeys -> results to hiddenKeys }
-                    .collectLatest { (results, hiddenKeys) ->
+                    .combine(activeFocus) { pair, focus -> Triple(pair.first, pair.second, focus) }
+                    .collectLatest { (results, hiddenKeys, focus) ->
                         previousResults = results
 
                         hiddenResults.clear()
@@ -273,11 +293,13 @@ class SearchVM : ViewModel(), KoinComponent {
                         appResults.updateItems(
                             results.apps
                             ?.filterNot { hiddenKeys.contains(it.key) }
+                            ?.focusFiltered(focus)
                             ?.applyRanking(query)
                         )
                         appShortcutResults.updateItems(
                             results.shortcuts
                             ?.filterNot { hiddenKeys.contains(it.key) }
+                            ?.focusFiltered(focus)
                             ?.applyRanking(query)
                         )
                         fileResults.updateItems(

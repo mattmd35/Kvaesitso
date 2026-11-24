@@ -98,6 +98,8 @@ import de.mm20.launcher2.ui.settings.wallpaper.WallpaperCarouselSettingsRoute
 import de.mm20.launcher2.ui.settings.nightscreen.NightScreenSettingsRoute
 import de.mm20.launcher2.ui.settings.nightscreen.NightScreenSettingsScreen
 import de.mm20.launcher2.ui.settings.mindfullaunch.MindfulLaunchSettingsRoute
+import de.mm20.launcher2.ui.settings.mindfullaunch.FocusModeSettingsRoute
+import de.mm20.launcher2.ui.settings.mindfullaunch.FocusModeSettingsScreen
 import de.mm20.launcher2.ui.settings.mindfullaunch.MindfulLaunchSettingsScreen
 import de.mm20.launcher2.ui.settings.wallpaper.WallpaperCarouselSettingsScreen
 import de.mm20.launcher2.ui.settings.icons.IconsSettingsRoute
@@ -200,6 +202,9 @@ class SettingsActivity : BaseActivity() {
             }
             entry<MindfulLaunchSettingsRoute> {
                 MindfulLaunchSettingsScreen()
+            }
+            entry<FocusModeSettingsRoute> {
+                FocusModeSettingsScreen(it.id)
             }
             entry<IconsSettingsRoute> {
                 IconsSettingsScreen()

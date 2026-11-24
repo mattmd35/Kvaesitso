@@ -71,6 +71,18 @@ data class MindfulLaunchData(
      * Package names of apps offered as better alternatives.
      */
     val insteadApps: List<String> = emptyList(),
+    /**
+     * Focus modes, see [FocusMode].
+     */
+    val focusModes: List<FocusMode> = emptyList(),
+    /**
+     * A focus mode started by hand; wins over scheduled ones.
+     */
+    val focusManual: ManualFocus? = null,
+    /**
+     * A scheduled focus session that was ended early stays off until this time.
+     */
+    val focusSkipUntil: Long = 0L,
 )
 
 class MindfulLaunchStore internal constructor(

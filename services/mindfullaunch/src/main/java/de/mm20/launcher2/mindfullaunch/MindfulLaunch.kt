@@ -9,11 +9,16 @@ import androidx.core.content.getSystemService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.util.Calendar
+import java.util.UUID
 
 /**
  * Adds friction to attention-trap apps: watched apps show a short pause before they open,
@@ -37,10 +42,96 @@ class MindfulLaunch internal constructor(
      */
     private val lastOpened = mutableMapOf<String, Long>()
 
+    /**
+     * Re-evaluated every 15 s so schedules and timed sessions start and end on their own.
+     */
+    private val ticker = flow {
+        while (true) {
+            emit(Unit)
+            delay(15_000)
+        }
+    }
+
+    /**
+     * The focus mode that is on right now, if any.
+     */
+    val activeFocus: StateFlow<ActiveFocus?> = combine(store.data, ticker) { data, _ ->
+        data.activeFocusAt(System.currentTimeMillis())
+    }
+        .distinctUntilChanged()
+        .stateIn(scope, SharingStarted.Eagerly, null)
+
+    /**
+     * Up to date even between ticks.
+     */
+    fun currentFocus(): ActiveFocus? = data.value?.activeFocusAt(System.currentTimeMillis())
+
+    /**
+     * The focus mode that keeps [packageName] out of reach right now, if any.
+     */
+    fun focusBlocking(packageName: String): ActiveFocus? {
+        if (packageName == context.packageName) return null
+        return currentFocus()?.takeIf { !it.allows(packageName) }
+    }
+
     fun shouldPause(packageName: String): Boolean {
         val data = data.value ?: return false
+        // Outside the active focus mode: always pause, no grace period
+        if (focusBlocking(packageName) != null) return true
         if (!data.enabled || packageName !in data.watchedPackages) return false
         return !wasUsedWithin(packageName, data.graceSeconds)
+    }
+
+    fun addFocusMode(name: String): String {
+        val id = UUID.randomUUID().toString()
+        scope.launch {
+            store.update { it.copy(focusModes = it.focusModes + FocusMode(id, name.trim())) }
+        }
+        return id
+    }
+
+    fun updateFocusMode(id: String, block: (FocusMode) -> FocusMode) {
+        scope.launch {
+            store.update { data ->
+                data.copy(focusModes = data.focusModes.map { if (it.id == id) block(it) else it })
+            }
+        }
+    }
+
+    fun removeFocusMode(id: String) {
+        scope.launch {
+            store.update { data ->
+                data.copy(
+                    focusModes = data.focusModes.filterNot { it.id == id },
+                    focusManual = data.focusManual?.takeIf { it.modeId != id },
+                )
+            }
+        }
+    }
+
+    /**
+     * @param minutes how long, or null to run until ended
+     */
+    fun startFocus(id: String, minutes: Int?) {
+        val until = minutes?.let { System.currentTimeMillis() + it * 60_000L } ?: 0L
+        scope.launch { store.update { it.copy(focusManual = ManualFocus(id, until)) } }
+    }
+
+    /**
+     * Ends whatever focus mode is on. A scheduled one stays off until its window is over.
+     */
+    fun endFocus() {
+        scope.launch {
+            store.update { data ->
+                // Ending a manual session during a scheduled window shouldn't
+                // immediately start the scheduled one either
+                val cleared = data.copy(focusManual = null)
+                val scheduled = cleared.activeFocusAt(System.currentTimeMillis())
+                cleared.copy(
+                    focusSkipUntil = scheduled?.endsAt ?: data.focusSkipUntil,
+                )
+            }
+        }
     }
 
     /**
