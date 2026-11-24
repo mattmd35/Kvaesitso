@@ -1,0 +1,318 @@
+package de.mm20.launcher2.ui.launcher.widgets.recap
+
+import android.content.Intent
+import android.provider.Settings
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.core.graphics.drawable.toBitmap
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import de.mm20.launcher2.mindfullaunch.MindfulLaunch
+import de.mm20.launcher2.mindfullaunch.WeeklyRecap
+import de.mm20.launcher2.ui.R
+import de.mm20.launcher2.ui.mindfullaunch.MindfulText
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.koin.compose.koinInject
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.TextStyle
+import java.util.Locale
+import kotlin.math.abs
+
+private sealed interface RecapState {
+    data object Loading : RecapState
+    data object NoAccess : RecapState
+    data class Ready(val recap: WeeklyRecap) : RecapState
+}
+
+@Composable
+fun WeeklyRecapWidget() {
+    val context = LocalContext.current
+    val mindfulLaunch: MindfulLaunch = koinInject()
+    // Recomputed whenever the launcher comes back, so it doesn't go stale
+    var refresh by remember { mutableIntStateOf(0) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { refresh++ }
+
+    val state by produceState<RecapState>(RecapState.Loading, refresh) {
+        val recap = withContext(Dispatchers.IO) { mindfulLaunch.weeklyRecap() }
+        value = if (recap == null) RecapState.NoAccess else RecapState.Ready(recap)
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(16.dp),
+    ) {
+        Text(
+            stringResource(R.string.recap_title),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        when (val s = state) {
+            RecapState.Loading -> Spacer(Modifier.height(160.dp))
+            RecapState.NoAccess -> {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    stringResource(R.string.recap_no_access),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Spacer(Modifier.height(12.dp))
+                FilledTonalButton(onClick = {
+                    context.startActivity(
+                        Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    )
+                }) { Text(stringResource(R.string.recap_grant)) }
+            }
+
+            is RecapState.Ready -> RecapContent(s.recap)
+        }
+    }
+}
+
+@Composable
+private fun RecapContent(recap: WeeklyRecap) {
+    val colors = MaterialTheme.colorScheme
+    Spacer(Modifier.height(4.dp))
+    Row(verticalAlignment = Alignment.Bottom) {
+        Text(
+            MindfulText.duration(recap.total),
+            style = MaterialTheme.typography.headlineLarge,
+            fontWeight = FontWeight.Bold,
+            color = colors.onSurface,
+        )
+    }
+    if (recap.previousTotal > 0) {
+        Spacer(Modifier.height(6.dp))
+        DeltaChip(current = recap.total, previous = recap.previousTotal)
+    }
+
+    Spacer(Modifier.height(16.dp))
+    DayBars(recap.days)
+
+    if (recap.topApps.isNotEmpty()) {
+        Spacer(Modifier.height(16.dp))
+        val max = recap.topApps.first().second.coerceAtLeast(1)
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            for ((pkg, time) in recap.topApps) {
+                TopAppRow(pkg, time, time.toFloat() / max)
+            }
+        }
+    }
+
+    Spacer(Modifier.height(16.dp))
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        StatTile(
+            label = stringResource(R.string.recap_watched),
+            value = MindfulText.duration(recap.watchedTotal),
+            detail = if (recap.previousWatchedTotal > 0) deltaText(recap.watchedTotal, recap.previousWatchedTotal) else null,
+            modifier = Modifier.weight(1f),
+        )
+        StatTile(
+            label = stringResource(R.string.recap_pause),
+            value = pluralStringResource(R.plurals.recap_skips, recap.skips, recap.skips),
+            detail = pluralStringResource(R.plurals.recap_opens, recap.opens, recap.opens),
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
+/**
+ * "↓ 2 h less than last week": less screen time is the good direction.
+ */
+@Composable
+private fun DeltaChip(current: Long, previous: Long) {
+    val less = current <= previous
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        shape = CircleShape,
+        color = if (less) colors.tertiaryContainer else colors.errorContainer,
+    ) {
+        Text(
+            deltaText(current, previous),
+            style = MaterialTheme.typography.labelMedium,
+            color = if (less) colors.onTertiaryContainer else colors.onErrorContainer,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+        )
+    }
+}
+
+@Composable
+private fun deltaText(current: Long, previous: Long): String {
+    val diff = abs(current - previous)
+    if (diff < 60_000) return stringResource(R.string.recap_same)
+    return if (current < previous) stringResource(R.string.recap_less, MindfulText.duration(diff))
+    else stringResource(R.string.recap_more, MindfulText.duration(diff))
+}
+
+@Composable
+private fun DayBars(days: List<Pair<Long, Long>>) {
+    val colors = MaterialTheme.colorScheme
+    val max = days.maxOfOrNull { it.second }?.coerceAtLeast(1) ?: 1
+    val grow = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { grow.animateTo(1f, tween(700, easing = FastOutSlowInEasing)) }
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        days.forEachIndexed { i, (start, time) ->
+            val isToday = i == days.lastIndex
+            Column(
+                modifier = Modifier.weight(1f),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(64.dp),
+                    contentAlignment = Alignment.BottomCenter,
+                ) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .fillMaxHeight((time.toFloat() / max * grow.value).coerceAtLeast(0.04f))
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(if (isToday) colors.primary else colors.primaryContainer)
+                    )
+                }
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    Instant.ofEpochMilli(start).atZone(ZoneId.systemDefault()).dayOfWeek
+                        .getDisplayName(TextStyle.NARROW, Locale.getDefault()),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (isToday) colors.onSurface else colors.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TopAppRow(packageName: String, time: Long, fraction: Float) {
+    val context = LocalContext.current
+    val app by produceState<Pair<String, ImageBitmap?>>(packageName to null, packageName) {
+        value = withContext(Dispatchers.IO) {
+            val pm = context.packageManager
+            try {
+                val info = pm.getApplicationInfo(packageName, 0)
+                pm.getApplicationLabel(info).toString() to
+                        pm.getApplicationIcon(info).toBitmap(96, 96).asImageBitmap()
+            } catch (e: Exception) {
+                packageName to null
+            }
+        }
+    }
+    val colors = MaterialTheme.colorScheme
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        val icon = app.second
+        if (icon != null) {
+            Image(icon, contentDescription = null, modifier = Modifier.size(28.dp))
+        } else {
+            Box(
+                Modifier
+                    .size(28.dp)
+                    .clip(CircleShape)
+                    .background(colors.surfaceContainerHighest)
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Row {
+                Text(
+                    app.first,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    MindfulText.duration(time),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurfaceVariant,
+                )
+            }
+            Spacer(Modifier.height(4.dp))
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(4.dp)
+                    .clip(CircleShape)
+                    .background(colors.surfaceContainerHighest)
+            ) {
+                Box(
+                    Modifier
+                        .fillMaxWidth(fraction.coerceIn(0.02f, 1f))
+                        .fillMaxHeight()
+                        .clip(CircleShape)
+                        .background(colors.secondary)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun StatTile(label: String, value: String, detail: String?, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        shape = MaterialTheme.shapes.large,
+        color = colors.surfaceContainerHigh,
+        modifier = modifier,
+    ) {
+        Column(Modifier.padding(12.dp)) {
+            Text(label, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+            Spacer(Modifier.height(2.dp))
+            Text(value, style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
+            if (detail != null) {
+                Text(
+                    detail,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}

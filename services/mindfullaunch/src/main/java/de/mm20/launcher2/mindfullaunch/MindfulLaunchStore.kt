@@ -83,6 +83,16 @@ data class MindfulLaunchData(
      * A scheduled focus session that was ended early stays off until this time.
      */
     val focusSkipUntil: Long = 0L,
+    /**
+     * Pause screen outcomes per day (key: [MindfulLaunch.today]), the last few weeks only.
+     */
+    val history: Map<Int, PauseDay> = emptyMap(),
+)
+
+@Serializable
+data class PauseDay(
+    val opens: Int = 0,
+    val skips: Int = 0,
 )
 
 class MindfulLaunchStore internal constructor(

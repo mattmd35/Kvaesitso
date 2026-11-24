@@ -11,6 +11,7 @@ import de.mm20.launcher2.widgets.AppsWidget
 import de.mm20.launcher2.widgets.MusicWidget
 import de.mm20.launcher2.widgets.NotesWidget
 import de.mm20.launcher2.widgets.IrRemoteWidget
+import de.mm20.launcher2.widgets.WeeklyRecapWidget
 import de.mm20.launcher2.widgets.WeatherWidget
 import de.mm20.launcher2.widgets.Widget
 import de.mm20.launcher2.widgets.WidgetRepository
@@ -74,6 +75,10 @@ class WidgetsService(
             BuiltInWidgetInfo(
                 type = IrRemoteWidget.Type,
                 label = context.getString(R.string.widget_name_ir_remote),
+            ),
+            BuiltInWidgetInfo(
+                type = WeeklyRecapWidget.Type,
+                label = context.getString(R.string.widget_name_weekly_recap),
             ),
         )
     }

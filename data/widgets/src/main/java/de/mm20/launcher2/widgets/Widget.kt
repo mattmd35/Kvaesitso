@@ -73,6 +73,7 @@ sealed class Widget {
                             ?: IrRemoteWidgetConfig()
                     IrRemoteWidget(entity.id, config)
                 }
+                WeeklyRecapWidget.Type -> WeeklyRecapWidget(entity.id)
 
                 else -> null
             }

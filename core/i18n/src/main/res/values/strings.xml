@@ -232,6 +232,7 @@
     <string name="widget_name_apps">Apps</string>
     <string name="widget_name_notes">Note</string>
     <string name="widget_name_ir_remote">IR remote</string>
+    <string name="widget_name_weekly_recap">Weekly recap</string>
     <string name="ir_remote_no_emitter">This device doesn\'t have an infrared blaster.</string>
     <string name="ir_remote_layout">Remote</string>
     <string name="ir_remote_layout_24">24 keys (RGB LED strip)</string>
@@ -1432,5 +1433,21 @@
     <plurals name="focus_duration_hours">
         <item quantity="one">1 hour</item>
         <item quantity="other">%1$d hours</item>
+    </plurals>
+    <string name="recap_title">Last 7 days</string>
+    <string name="recap_no_access">Allow usage access to see your screen time recap.</string>
+    <string name="recap_grant">Allow usage access</string>
+    <string name="recap_less">↓ %1$s less than the week before</string>
+    <string name="recap_more">↑ %1$s more than the week before</string>
+    <string name="recap_same">About the same as the week before</string>
+    <string name="recap_watched">Watched apps</string>
+    <string name="recap_pause">Pause screen</string>
+    <plurals name="recap_skips">
+        <item quantity="one">Stopped you once</item>
+        <item quantity="other">Stopped you %1$d×</item>
+    </plurals>
+    <plurals name="recap_opens">
+        <item quantity="one">Opened anyway once</item>
+        <item quantity="other">Opened anyway %1$d×</item>
     </plurals>
 </resources>

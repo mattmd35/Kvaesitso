@@ -200,10 +200,15 @@ class MindfulLaunch internal constructor(
                 val today = today()
                 val base = if (it.day == today) it
                 else it.copy(day = today, opensToday = emptyMap(), skipsToday = emptyMap())
+                val day = base.history[today] ?: PauseDay()
+                val history = (base.history + (today to if (skipped) day.copy(skips = day.skips + 1)
+                else day.copy(opens = day.opens + 1)))
+                    // keep about three weeks
+                    .filterKeys { it in recentDays(21) }
                 if (skipped) {
-                    base.copy(skipsToday = base.skipsToday.increment(packageName))
+                    base.copy(skipsToday = base.skipsToday.increment(packageName), history = history)
                 } else {
-                    base.copy(opensToday = base.opensToday.increment(packageName))
+                    base.copy(opensToday = base.opensToday.increment(packageName), history = history)
                 }
             }
         }
@@ -311,10 +316,82 @@ class MindfulLaunch internal constructor(
 
     private fun Map<String, Int>.increment(key: String) = this + (key to ((this[key] ?: 0) + 1))
 
+    /**
+     * Screen time and pause screen numbers for the last 7 days and the 7 before. Blocking, call
+     * off the main thread. Null without usage access.
+     */
+    fun weeklyRecap(): WeeklyRecap? {
+        if (!hasUsageAccess()) return null
+        val usm = context.getSystemService<UsageStatsManager>() ?: return null
+        val ignored = setOf(context.packageName, "android", "com.android.systemui")
+        val now = System.currentTimeMillis()
+        val midnight = Calendar.getInstance().apply {
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        // index 0 = 13 days ago … 13 = today
+        val perDay = (13 downTo 0).map { daysAgo ->
+            val start = (midnight.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, -daysAgo) }
+            val end = (start.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, 1) }
+            val stats = try {
+                usm.queryAndAggregateUsageStats(start.timeInMillis, minOf(end.timeInMillis, now))
+            } catch (e: Exception) {
+                emptyMap()
+            }
+            RecapDay(
+                start = start.timeInMillis,
+                perApp = stats.filterKeys { it !in ignored }
+                    .mapValues { it.value.totalTimeInForeground }
+                    .filterValues { it > 0 },
+            )
+        }
+        val previous = perDay.take(7)
+        val current = perDay.drop(7)
+        val data = data.value
+        val watched = data?.watchedPackages ?: emptySet()
+        val days = recentDays(14)
+        val history = data?.history ?: emptyMap()
+        val currentDays = days.takeLast(7)
+        val previousDays = days.take(7)
+
+        val top = current.flatMap { it.perApp.entries }
+            .groupBy({ it.key }, { it.value })
+            .mapValues { it.value.sum() }
+            .entries.sortedByDescending { it.value }
+            .take(3)
+            .map { it.key to it.value }
+
+        return WeeklyRecap(
+            days = current.map { it.start to it.perApp.values.sum() },
+            total = current.sumOf { it.perApp.values.sum() },
+            previousTotal = previous.sumOf { it.perApp.values.sum() },
+            watchedTotal = current.sumOf { d -> d.perApp.filterKeys { it in watched }.values.sum() },
+            previousWatchedTotal = previous.sumOf { d -> d.perApp.filterKeys { it in watched }.values.sum() },
+            topApps = top,
+            opens = currentDays.sumOf { history[it]?.opens ?: 0 },
+            skips = currentDays.sumOf { history[it]?.skips ?: 0 },
+            previousSkips = previousDays.sumOf { history[it]?.skips ?: 0 },
+        )
+    }
+
+    private class RecapDay(val start: Long, val perApp: Map<String, Long>)
+
     companion object {
         fun today(): Int {
             val cal = Calendar.getInstance()
             return cal.get(Calendar.YEAR) * 1000 + cal.get(Calendar.DAY_OF_YEAR)
+        }
+
+        /**
+         * Keys of the last [count] days in the format of [today], oldest first.
+         */
+        fun recentDays(count: Int): List<Int> {
+            return (count - 1 downTo 0).map { daysAgo ->
+                val cal = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -daysAgo) }
+                cal.get(Calendar.YEAR) * 1000 + cal.get(Calendar.DAY_OF_YEAR)
+            }
         }
     }
 }
