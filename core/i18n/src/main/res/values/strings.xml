@@ -1411,7 +1411,6 @@
     <string name="focus_status_on">On</string>
     <string name="focus_end">End</string>
     <string name="focus_off">Off</string>
-    <string name="focus_label">Focus</string>
     <string name="focus_leave">Leave %1$s</string>
     <string name="focus_leave_headline">You\'re in %1$s. Sure you want out?</string>
     <string name="focus_leave_sentence">I really want to leave %1$s right now</string>
