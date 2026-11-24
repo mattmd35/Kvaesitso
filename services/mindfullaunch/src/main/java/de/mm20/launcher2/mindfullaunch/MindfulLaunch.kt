@@ -113,8 +113,9 @@ class MindfulLaunch internal constructor(
      * @param minutes how long, or null to run until ended
      */
     fun startFocus(id: String, minutes: Int?) {
-        val until = minutes?.let { System.currentTimeMillis() + it * 60_000L } ?: 0L
-        scope.launch { store.update { it.copy(focusManual = ManualFocus(id, until)) } }
+        val now = System.currentTimeMillis()
+        val until = minutes?.let { now + it * 60_000L } ?: 0L
+        scope.launch { store.update { it.copy(focusManual = ManualFocus(id, until, since = now)) } }
     }
 
     /**

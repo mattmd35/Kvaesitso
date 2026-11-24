@@ -200,7 +200,7 @@ fun MindfulLaunchSettingsScreen() {
                     Preference(
                         title = mode.name,
                         summary = focusModeSummary(context, mode, activeFocus?.endsAt, isActive),
-                        icon = if (isActive) R.drawable.do_not_disturb_on_24px else R.drawable.schedule_24px,
+                        icon = { de.mm20.launcher2.ui.mindfullaunch.ModeAvatar(mode, 36.dp) },
                         onClick = { backStack.add(FocusModeSettingsRoute(mode.id)) },
                     )
                 }

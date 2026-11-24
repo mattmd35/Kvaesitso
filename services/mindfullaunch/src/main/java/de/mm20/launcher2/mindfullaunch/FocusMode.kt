@@ -76,6 +76,8 @@ data class FocusSchedule(
 data class ManualFocus(
     val modeId: String,
     val until: Long = 0L,
+    /** When it was started, 0 if unknown */
+    val since: Long = 0L,
 )
 
 /**
@@ -86,6 +88,8 @@ data class ActiveFocus(
     val mode: FocusMode,
     val endsAt: Long?,
     val scheduled: Boolean,
+    /** When it started, if known; together with [endsAt] gives the progress */
+    val startedAt: Long? = null,
 ) {
     fun allows(packageName: String) = packageName in mode.allowedPackages
 }
@@ -94,12 +98,19 @@ internal fun MindfulLaunchData.activeFocusAt(now: Long): ActiveFocus? {
     val manual = focusManual
     if (manual != null && (manual.until == 0L || now < manual.until)) {
         val mode = focusModes.find { it.id == manual.modeId }
-        if (mode != null) return ActiveFocus(mode, manual.until.takeIf { it > 0 }, scheduled = false)
+        if (mode != null) return ActiveFocus(
+            mode,
+            manual.until.takeIf { it > 0 },
+            scheduled = false,
+            startedAt = manual.since.takeIf { it > 0 },
+        )
     }
     if (now < focusSkipUntil) return null
     for (mode in focusModes) {
-        val end = mode.schedule?.endOfWindowContaining(now) ?: continue
-        return ActiveFocus(mode, end, scheduled = true)
+        val schedule = mode.schedule ?: continue
+        val end = schedule.endOfWindowContaining(now) ?: continue
+        val length = ((schedule.endMinute - schedule.startMinute + 1440) % 1440).let { if (it == 0) 1440 else it }
+        return ActiveFocus(mode, end, scheduled = true, startedAt = end - length * 60_000L)
     }
     return null
 }

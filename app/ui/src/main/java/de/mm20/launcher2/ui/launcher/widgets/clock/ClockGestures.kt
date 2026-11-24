@@ -468,7 +468,7 @@ private fun FocusMenu(expanded: Boolean, onDismiss: () -> Unit) {
                             fontWeight = if (active?.mode?.id == mode.id) FontWeight.SemiBold else null,
                         )
                     },
-                    leadingIcon = { Icon(painterResource(R.drawable.do_not_disturb_on_24px), null) },
+                    leadingIcon = { de.mm20.launcher2.ui.mindfullaunch.ModeAvatar(mode, 28.dp) },
                     onClick = { picked = mode.id },
                 )
             }
