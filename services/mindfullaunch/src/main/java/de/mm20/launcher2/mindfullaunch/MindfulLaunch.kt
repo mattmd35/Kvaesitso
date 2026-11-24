@@ -203,8 +203,8 @@ class MindfulLaunch internal constructor(
                 val day = base.history[today] ?: PauseDay()
                 val history = (base.history + (today to if (skipped) day.copy(skips = day.skips + 1)
                 else day.copy(opens = day.opens + 1)))
-                    // keep about three weeks
-                    .filterKeys { it in recentDays(21) }
+                    // keep two months, enough to compare one month with the one before
+                    .filterKeys { it in recentDays(62) }
                 if (skipped) {
                     base.copy(skipsToday = base.skipsToday.increment(packageName), history = history)
                 } else {
@@ -317,10 +317,10 @@ class MindfulLaunch internal constructor(
     private fun Map<String, Int>.increment(key: String) = this + (key to ((this[key] ?: 0) + 1))
 
     /**
-     * Screen time and pause screen numbers for the last 7 days and the 7 before. Blocking, call
-     * off the main thread. Null without usage access.
+     * Screen time and pause screen numbers for the current [period] compared to the one before.
+     * Blocking, call off the main thread. Null without usage access.
      */
-    fun weeklyRecap(): WeeklyRecap? {
+    fun recap(period: RecapPeriod): Recap? {
         if (!hasUsageAccess()) return null
         val usm = context.getSystemService<UsageStatsManager>() ?: return null
         val ignored = setOf(context.packageName, "android", "com.android.systemui")
@@ -331,8 +331,9 @@ class MindfulLaunch internal constructor(
             set(Calendar.SECOND, 0)
             set(Calendar.MILLISECOND, 0)
         }
-        // index 0 = 13 days ago … 13 = today
-        val perDay = (13 downTo 0).map { daysAgo ->
+        val n = period.days
+        // oldest first; the last n days are the current period, the n before the previous one
+        val perDay = (2 * n - 1 downTo 0).map { daysAgo ->
             val start = (midnight.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, -daysAgo) }
             val end = (start.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, 1) }
             val stats = try {
@@ -347,14 +348,21 @@ class MindfulLaunch internal constructor(
                     .filterValues { it > 0 },
             )
         }
-        val previous = perDay.take(7)
-        val current = perDay.drop(7)
+        val previous = perDay.take(n)
+        var current = perDay.drop(n)
+
+        // Today is better counted from events: daily buckets lag behind and can't do hours
+        val hours = hourlyToday(usm, midnight.timeInMillis, now, ignored)
+        if (hours != null) {
+            current = current.dropLast(1) + RecapDay(midnight.timeInMillis, hours.second)
+        }
+
         val data = data.value
         val watched = data?.watchedPackages ?: emptySet()
-        val days = recentDays(14)
+        val days = recentDays(2 * n)
         val history = data?.history ?: emptyMap()
-        val currentDays = days.takeLast(7)
-        val previousDays = days.take(7)
+        val currentDays = days.takeLast(n)
+        val previousDays = days.take(n)
 
         val top = current.flatMap { it.perApp.entries }
             .groupBy({ it.key }, { it.value })
@@ -363,8 +371,15 @@ class MindfulLaunch internal constructor(
             .take(3)
             .map { it.key to it.value }
 
-        return WeeklyRecap(
-            days = current.map { it.start to it.perApp.values.sum() },
+        val bars = if (period == RecapPeriod.Day && hours != null) {
+            hours.first.mapIndexed { h, ms -> (midnight.timeInMillis + h * 3_600_000L) to ms }
+        } else {
+            current.map { it.start to it.perApp.values.sum() }
+        }
+
+        return Recap(
+            period = period,
+            bars = bars,
             total = current.sumOf { it.perApp.values.sum() },
             previousTotal = previous.sumOf { it.perApp.values.sum() },
             watchedTotal = current.sumOf { d -> d.perApp.filterKeys { it in watched }.values.sum() },
@@ -374,6 +389,64 @@ class MindfulLaunch internal constructor(
             skips = currentDays.sumOf { history[it]?.skips ?: 0 },
             previousSkips = previousDays.sumOf { history[it]?.skips ?: 0 },
         )
+    }
+
+    /**
+     * Foreground time since [from], per hour of the day (24 slots) and per app, from usage events.
+     */
+    private fun hourlyToday(
+        usm: UsageStatsManager,
+        from: Long,
+        now: Long,
+        ignored: Set<String>,
+    ): Pair<LongArray, Map<String, Long>>? {
+        val events = try {
+            usm.queryEvents(from, now)
+        } catch (e: Exception) {
+            return null
+        }
+        val hours = LongArray(24)
+        val perApp = mutableMapOf<String, Long>()
+        var openPkg: String? = null
+        var openSince = 0L
+
+        fun close(at: Long) {
+            val pkg = openPkg ?: return
+            openPkg = null
+            if (pkg in ignored || at <= openSince) return
+            perApp[pkg] = (perApp[pkg] ?: 0L) + (at - openSince)
+            var t = openSince
+            while (t < at) {
+                val hour = ((t - from) / 3_600_000L).toInt().coerceIn(0, 23)
+                val hourEnd = from + (hour + 1) * 3_600_000L
+                val until = minOf(at, hourEnd)
+                hours[hour] += until - t
+                t = until
+            }
+        }
+
+        val event = android.app.usage.UsageEvents.Event()
+        while (events.getNextEvent(event)) {
+            when (event.eventType) {
+                android.app.usage.UsageEvents.Event.ACTIVITY_RESUMED -> {
+                    if (openPkg != event.packageName) {
+                        close(event.timeStamp)
+                        openPkg = event.packageName
+                        openSince = event.timeStamp
+                    }
+                }
+
+                android.app.usage.UsageEvents.Event.ACTIVITY_PAUSED,
+                android.app.usage.UsageEvents.Event.SCREEN_NON_INTERACTIVE -> {
+                    if (event.eventType == android.app.usage.UsageEvents.Event.SCREEN_NON_INTERACTIVE ||
+                        event.packageName == openPkg
+                    ) close(event.timeStamp)
+                }
+            }
+        }
+        // Still open right now (only if the screen is on, which it is when this is shown)
+        close(now)
+        return hours to perApp
     }
 
     private class RecapDay(val start: Long, val perApp: Map<String, Long>)

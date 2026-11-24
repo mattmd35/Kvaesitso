@@ -1436,12 +1436,20 @@
         <item quantity="one">1 hour</item>
         <item quantity="other">%1$d hours</item>
     </plurals>
-    <string name="recap_title">Last 7 days</string>
+    <string name="recap_title_day">Today</string>
+    <string name="recap_title_week">Last 7 days</string>
+    <string name="recap_title_month">Last 30 days</string>
+    <string name="recap_period_day">Day</string>
+    <string name="recap_period_week">Week</string>
+    <string name="recap_period_month">Month</string>
+    <string name="recap_than_day">than yesterday</string>
+    <string name="recap_than_week">than the week before</string>
+    <string name="recap_than_month">than the month before</string>
     <string name="recap_no_access">Allow usage access to see your screen time recap.</string>
     <string name="recap_grant">Allow usage access</string>
-    <string name="recap_less">↓ %1$s less than the week before</string>
-    <string name="recap_more">↑ %1$s more than the week before</string>
-    <string name="recap_same">About the same as the week before</string>
+    <string name="recap_less">↓ %1$s less %2$s</string>
+    <string name="recap_more">↑ %1$s more %2$s</string>
+    <string name="recap_same">About the same %1$s</string>
     <string name="recap_watched">Watched apps</string>
     <string name="recap_pause">Pause screen</string>
     <plurals name="recap_skips">
