@@ -227,9 +227,17 @@ private fun RecapContent(recap: Recap) {
             fontWeight = FontWeight.Bold,
             color = colors.onSurface,
         )
-        if (recap.previousTotal > 0) {
-            Spacer(Modifier.height(6.dp))
-            DeltaChip(current = recap.total, previous = recap.previousTotal, period = recap.period)
+        Spacer(Modifier.height(6.dp))
+        androidx.compose.foundation.layout.FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            if (recap.previousTotal > 0) {
+                DeltaChip(current = recap.total, previous = recap.previousTotal, period = recap.period)
+            }
+            if (recap.unlocks > 0) {
+                UnlockChip(recap.unlocks, recap.previousUnlocks)
+            }
         }
 
         Spacer(Modifier.height(16.dp))
@@ -285,6 +293,30 @@ private fun DeltaChip(current: Long, previous: Long, period: RecapPeriod) {
             style = MaterialTheme.typography.labelMedium,
             color = if (less) colors.onTertiaryContainer else colors.onErrorContainer,
         )
+    }
+}
+
+/**
+ * "84 unlocks · ↓ 12": fewer unlocks is the good direction.
+ */
+@Composable
+private fun UnlockChip(unlocks: Int, previous: Int) {
+    val colors = MaterialTheme.colorScheme
+    val diff = unlocks - previous
+    val text = buildString {
+        append(pluralStringResource(R.plurals.recap_unlocks, unlocks, unlocks))
+        if (previous > 0 && diff != 0) {
+            append(" · ")
+            append(if (diff < 0) "↓ ${-diff}" else "↑ $diff")
+        }
+    }
+    Box(
+        modifier = Modifier
+            .clip(CircleShape)
+            .background(colors.secondaryContainer)
+            .padding(horizontal = 10.dp, vertical = 4.dp),
+    ) {
+        Text(text, style = MaterialTheme.typography.labelMedium, color = colors.onSecondaryContainer)
     }
 }
 

@@ -80,6 +80,8 @@ import de.mm20.launcher2.ui.locals.LocalWindowSize
 import de.mm20.launcher2.ui.overlays.Overlay
 import de.mm20.launcher2.ui.theme.transparency.transparency
 import kotlin.math.pow
+import androidx.compose.ui.graphics.asComposeRenderEffect
+import androidx.compose.ui.graphics.graphicsLayer
 
 
 @Composable
@@ -161,6 +163,7 @@ fun GridItem(
         }
 
         val iconShape = LocalIconShape.current
+        val fade = rememberUsageFade(item)
 
         Box(
             modifier = if (highlight) {
@@ -177,6 +180,7 @@ fun GridItem(
             ShapedLauncherIcon(
                 modifier = Modifier
                     .padding(4.dp)
+                    .usageFade(fade)
                     .onGloballyPositioned {
                         bounds = it
                             .boundsInWindow()
@@ -417,4 +421,39 @@ private fun lerp(start: Float, stop: Float, fraction: Float): Float {
 
 private fun lerp(start: Int, stop: Int, fraction: Float): Int {
     return start + (fraction * (stop - start)).toInt()
+}
+
+/**
+ * How faded a watched app's icon is, by today's use; 0 for everything else.
+ */
+@Composable
+private fun rememberUsageFade(item: SavableSearchable): Float {
+    if (item !is Application) return 0f
+    val mindfulLaunch: de.mm20.launcher2.mindfullaunch.MindfulLaunch = org.koin.compose.koinInject()
+    LaunchedEffect(Unit) { mindfulLaunch.refreshUsageFade() }
+    val fades by mindfulLaunch.usageFade.collectAsStateWithLifecycle()
+    val target = fades[item.componentName.packageName] ?: 0f
+    val animated by androidx.compose.animation.core.animateFloatAsState(
+        target,
+        animationSpec = androidx.compose.animation.core.tween(800),
+        label = "usageFade",
+    )
+    return animated
+}
+
+/**
+ * Paler and less colorful the more [fade] (0..1). Gentle at first, so a few minutes barely show.
+ */
+private fun Modifier.usageFade(fade: Float): Modifier {
+    if (fade <= 0.001f) return this
+    val f = fade * fade * 0.5f + fade * 0.5f // ease in
+    return graphicsLayer {
+        alpha = 1f - 0.5f * f
+        if (android.os.Build.VERSION.SDK_INT >= 31) {
+            val matrix = android.graphics.ColorMatrix().apply { setSaturation(1f - 0.9f * f) }
+            renderEffect = android.graphics.RenderEffect
+                .createColorFilterEffect(android.graphics.ColorMatrixColorFilter(matrix))
+                .asComposeRenderEffect()
+        }
+    }
 }

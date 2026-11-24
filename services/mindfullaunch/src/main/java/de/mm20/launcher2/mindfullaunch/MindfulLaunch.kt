@@ -375,6 +375,10 @@ class MindfulLaunch internal constructor(
             .take(3)
             .map { it.key to it.value }
 
+        val currentStart = (midnight.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, -(n - 1)) }.timeInMillis
+        val previousStart = (midnight.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, -(2 * n - 1)) }.timeInMillis
+        val (unlocks, previousUnlocks) = countUnlocks(usm, previousStart, currentStart, now)
+
         val bars = if (period == RecapPeriod.Day && hours != null) {
             hours.first.mapIndexed { h, ms -> (midnight.timeInMillis + h * 3_600_000L) to ms }
         } else {
@@ -392,7 +396,70 @@ class MindfulLaunch internal constructor(
             opens = currentDays.sumOf { history[it]?.opens ?: 0 },
             skips = currentDays.sumOf { history[it]?.skips ?: 0 },
             previousSkips = previousDays.sumOf { history[it]?.skips ?: 0 },
+            unlocks = unlocks,
+            previousUnlocks = previousUnlocks,
         )
+    }
+
+    /**
+     * Unlocks (keyguard dismissed) in [split, now) and [from, split). Android keeps usage events
+     * for a limited time only, so long ranges may come up short.
+     */
+    private fun countUnlocks(usm: UsageStatsManager, from: Long, split: Long, now: Long): Pair<Int, Int> {
+        val events = try {
+            usm.queryEvents(from, now)
+        } catch (e: Exception) {
+            return 0 to 0
+        }
+        var current = 0
+        var previous = 0
+        val event = android.app.usage.UsageEvents.Event()
+        while (events.getNextEvent(event)) {
+            if (event.eventType != android.app.usage.UsageEvents.Event.KEYGUARD_HIDDEN) continue
+            if (event.timeStamp >= split) current++ else previous++
+        }
+        return current to previous
+    }
+
+    private val _usageFade = kotlinx.coroutines.flow.MutableStateFlow<Map<String, Float>>(emptyMap())
+
+    /**
+     * How faded the icon of each watched app should be, 0..1, by how much it was used today
+     * (full after [FadeFullMinutes]). Updated by [refreshUsageFade].
+     */
+    val usageFade: StateFlow<Map<String, Float>> = _usageFade
+    private var lastFadeRefresh = 0L
+
+    /**
+     * Recomputes [usageFade], at most every 30 s.
+     */
+    fun refreshUsageFade() {
+        val now = System.currentTimeMillis()
+        if (now - lastFadeRefresh < 30_000) return
+        lastFadeRefresh = now
+        scope.launch {
+            val watched = data.value?.watchedPackages ?: emptySet()
+            if (watched.isEmpty() || !hasUsageAccess()) {
+                _usageFade.value = emptyMap()
+                return@launch
+            }
+            val usm = context.getSystemService<UsageStatsManager>() ?: return@launch
+            val midnight = Calendar.getInstance().apply {
+                set(Calendar.HOUR_OF_DAY, 0)
+                set(Calendar.MINUTE, 0)
+                set(Calendar.SECOND, 0)
+                set(Calendar.MILLISECOND, 0)
+            }.timeInMillis
+            val stats = try {
+                usm.queryAndAggregateUsageStats(midnight, now)
+            } catch (e: Exception) {
+                return@launch
+            }
+            _usageFade.value = watched.associateWith { pkg ->
+                val minutes = (stats[pkg]?.totalTimeInForeground ?: 0L) / 60_000f
+                (minutes / FadeFullMinutes).coerceIn(0f, 1f)
+            }.filterValues { it > 0f }
+        }
     }
 
     /**
@@ -461,6 +528,8 @@ class MindfulLaunch internal constructor(
     }
 
     companion object {
+        const val FadeFullMinutes = 90f
+
         fun today(): Int {
             val cal = Calendar.getInstance()
             return cal.get(Calendar.YEAR) * 1000 + cal.get(Calendar.DAY_OF_YEAR)

@@ -1459,6 +1459,10 @@
     <string name="recap_watched">Watched apps</string>
     <string name="recap_pause">Pause screen</string>
     <string name="recap_no_pauses">No pauses yet</string>
+    <plurals name="recap_unlocks">
+        <item quantity="one">1 unlock</item>
+        <item quantity="other">%1$d unlocks</item>
+    </plurals>
     <plurals name="recap_skips">
         <item quantity="one">Stopped you once</item>
         <item quantity="other">Stopped you %1$d×</item>

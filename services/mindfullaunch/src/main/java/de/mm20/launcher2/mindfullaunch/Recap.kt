@@ -28,4 +28,7 @@ data class Recap(
     val opens: Int,
     val skips: Int,
     val previousSkips: Int,
+    /** Times the phone was unlocked */
+    val unlocks: Int = 0,
+    val previousUnlocks: Int = 0,
 )
