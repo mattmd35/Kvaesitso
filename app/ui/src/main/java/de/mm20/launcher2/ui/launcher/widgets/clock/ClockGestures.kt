@@ -440,69 +440,36 @@ private fun UpNextRow(icon: Int, title: String, subtitle: String, onClick: () ->
 }
 
 /**
- * Pick a focus mode, then how long. Leaving an active one goes through the pause screen.
+ * Pick a focus mode and how long, in the same sheet as the drawer switcher. Leaving an active
+ * mode goes through the pause screen.
  */
 @Composable
 private fun FocusMenu(expanded: Boolean, onDismiss: () -> Unit) {
+    if (!expanded) return
     val context = LocalContext.current
     val mindfulLaunch: MindfulLaunch = koinInject()
     val data by mindfulLaunch.data.collectAsStateWithLifecycle()
     val active by mindfulLaunch.activeFocus.collectAsStateWithLifecycle()
-    var picked by remember(expanded) { mutableStateOf<String?>(null) }
     val modes = data?.focusModes ?: emptyList()
-
-    DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
-        val modeId = picked
-        if (modes.isEmpty()) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.clock_focus_none)) },
-                onClick = onDismiss,
-                enabled = false,
-            )
-        } else if (modeId == null) {
-            for (mode in modes) {
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            if (active?.mode?.id == mode.id) "${mode.name} ✓" else mode.name,
-                            fontWeight = if (active?.mode?.id == mode.id) FontWeight.SemiBold else null,
-                        )
-                    },
-                    leadingIcon = { de.mm20.launcher2.ui.mindfullaunch.ModeAvatar(mode, 28.dp) },
-                    onClick = { picked = mode.id },
-                )
-            }
-            if (active != null) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.focus_end)) },
-                    onClick = {
-                        onDismiss()
-                        MindfulLaunchGate.changeFocus(context) { mindfulLaunch.endFocus() }
-                    },
-                )
-            }
-        } else {
-            for (minutes in listOf(30, 60, 120, 240)) {
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            if (minutes < 60) pluralStringResource(R.plurals.focus_duration_minutes, minutes, minutes)
-                            else pluralStringResource(R.plurals.focus_duration_hours, minutes / 60, minutes / 60)
-                        )
-                    },
-                    onClick = {
-                        onDismiss()
-                        MindfulLaunchGate.changeFocus(context) { mindfulLaunch.startFocus(modeId, minutes) }
-                    },
-                )
-            }
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.focus_until_ended)) },
-                onClick = {
-                    onDismiss()
-                    MindfulLaunchGate.changeFocus(context) { mindfulLaunch.startFocus(modeId, null) }
-                },
-            )
+    if (modes.isEmpty()) {
+        LaunchedEffect(Unit) {
+            android.widget.Toast.makeText(context, R.string.clock_focus_none, android.widget.Toast.LENGTH_LONG).show()
+            onDismiss()
         }
+        return
     }
+    de.mm20.launcher2.ui.mindfullaunch.FocusStartSheet(
+        modes = modes,
+        initialModeId = active?.mode?.id ?: modes.first().id,
+        activeId = active?.mode?.id,
+        onDismiss = onDismiss,
+        onStart = { id, minutes ->
+            onDismiss()
+            MindfulLaunchGate.changeFocus(context) { mindfulLaunch.startFocus(id, minutes) }
+        },
+        onEnd = {
+            onDismiss()
+            MindfulLaunchGate.changeFocus(context) { mindfulLaunch.endFocus() }
+        },
+    )
 }

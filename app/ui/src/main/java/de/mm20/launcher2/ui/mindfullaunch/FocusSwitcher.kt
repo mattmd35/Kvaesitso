@@ -304,12 +304,13 @@ private fun timeLeftText(end: Long?, now: Long): String {
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-private fun FocusStartSheet(
+internal fun FocusStartSheet(
     modes: List<FocusMode>,
     initialModeId: String,
     activeId: String?,
     onDismiss: () -> Unit,
     onStart: (id: String, minutes: Int?) -> Unit,
+    onEnd: (() -> Unit)? = null,
 ) {
     var selected by remember { mutableStateOf(initialModeId) }
     val context = LocalContext.current
@@ -427,6 +428,18 @@ private fun FocusStartSheet(
                             }
                         }
                     }
+                }
+            }
+            val activeMode = modes.find { it.id == activeId }
+            if (onEnd != null && activeMode != null) {
+                Spacer(Modifier.height(12.dp))
+                FilledTonalButton(
+                    onClick = onEnd,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp),
+                ) {
+                    Text(stringResource(R.string.focus_end_named, activeMode.name))
                 }
             }
         }
