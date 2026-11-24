@@ -13,7 +13,6 @@ import android.view.RoundedCorner
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
@@ -184,14 +183,10 @@ fun NavBarEffects(
 }
 
 /**
- * Drawn on top of the launcher while charging.
- *
- * Plugging in: a shockwave and a burst of sparks from the bottom edge (where the cable goes), two
- * comets racing up both screen edges drawing a glowing border, a flash where they meet at the top,
- * and the battery percentage counting up in the middle.
- *
- * While charging: the border keeps flowing and breathing with comets running along it, faster
- * with more current. Colors follow the battery level.
+ * Drawn on top of the launcher while charging:
+ * - on plug in, a glowing border draws itself along the screen edge (from the bottom, meeting at
+ *   the top) and a big battery percentage pops in the middle for a moment
+ * - after that the border keeps slowly flowing and breathing; faster with more current
  */
 @Composable
 fun ChargingOverlay(modifier: Modifier = Modifier) {
@@ -199,43 +194,23 @@ fun ChargingOverlay(modifier: Modifier = Modifier) {
     val view = LocalView.current
     val density = LocalDensity.current
 
+    val draw = remember { Animatable(0f) }      // 0..1 border drawn
     val visible = remember { Animatable(0f) }   // overall fade
-    val draw = remember { Animatable(0f) }      // 0..1 border drawn by the comets
-    val shock = remember { Animatable(1f) }     // 0..1 shockwave
-    val sparksT = remember { Animatable(1f) }   // 0..1 spark burst
-    val flash = remember { Animatable(0f) }     // flash where the comets meet
     val hero = remember { Animatable(0f) }      // percentage pop
-    val count = remember { Animatable(0f) }     // 0..1 percentage counting up
-    val sparks = remember { mutableStateOf(emptyList<Spark>()) }
-
     LaunchedEffect(info.charging) {
         if (info.charging && info.initial) {
-            // Already charging when the launcher started: no show, just the border
+            // Already charging when the launcher started: no entrance show
             visible.snapTo(1f)
             draw.snapTo(1f)
         } else if (info.charging) {
-            view.performHapticFeedback(android.view.HapticFeedbackConstants.CONFIRM)
-            sparks.value = List(46) { Spark.random() }
-            visible.snapTo(1f)
+            launch { visible.animateTo(1f, tween(300)) }
             draw.snapTo(0f)
-            shock.snapTo(0f)
-            sparksT.snapTo(0f)
-            count.snapTo(0f)
-            hero.snapTo(0f)
-            launch { shock.animateTo(1f, tween(1100, easing = LinearOutSlowInEasing)) }
-            launch { sparksT.animateTo(1f, tween(1300, easing = LinearEasing)) }
+            launch { draw.animateTo(1f, tween(1400, easing = FastOutSlowInEasing)) }
             launch {
-                draw.animateTo(1f, tween(1100, easing = FastOutSlowInEasing))
-                view.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
-                flash.snapTo(1f)
-                flash.animateTo(0f, tween(900, easing = LinearOutSlowInEasing))
-            }
-            launch {
-                delay(150)
-                launch { count.animateTo(1f, tween(1200, easing = FastOutSlowInEasing)) }
-                hero.animateTo(1f, spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessLow))
-                delay(2000)
-                hero.animateTo(0f, tween(600))
+                hero.snapTo(0f)
+                hero.animateTo(1f, spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessLow))
+                delay(1600)
+                hero.animateTo(0f, tween(500))
             }
         } else {
             hero.snapTo(0f)
@@ -243,17 +218,12 @@ fun ChargingOverlay(modifier: Modifier = Modifier) {
         }
     }
 
-    // Flow speed depends on the charging current
+    // Flow speed and breathing depend on the charging current
     val speed = (6000 - info.intensity.coerceIn(1, 30) * 140).coerceAtLeast(1800)
     val flow by rememberInfiniteTransition(label = "flow").animateFloat(
         0f, 360f,
         infiniteRepeatable(tween(speed, easing = LinearEasing)),
         label = "rotation",
-    )
-    val comet by rememberInfiniteTransition(label = "comet").animateFloat(
-        0f, 1f,
-        infiniteRepeatable(tween(speed / 2, easing = LinearEasing)),
-        label = "comet",
     )
     val breath by rememberInfiniteTransition(label = "breath").animateFloat(
         0.55f, 1f,
@@ -272,61 +242,18 @@ fun ChargingOverlay(modifier: Modifier = Modifier) {
         fromDisplay ?: (36f * density.density)
     }
     val color = levelColor(info.level)
-    val bright = lerp(color, Color.White, 0.65f)
-    val paint = remember { android.graphics.Paint() }
-    val dp = density.density
+    val glowPaint = remember { android.graphics.Paint() }
+    val strokeDp = density.density
 
     Box(modifier.fillMaxSize()) {
         Canvas(Modifier.fillMaxSize()) {
-            val stroke = 4f * dp
+            val stroke = 3.5f * strokeDp
             val inset = stroke / 2f
             val r = (cornerPx - inset).coerceAtLeast(0f)
             val rect = Rect(inset, inset, size.width - inset, size.height - inset)
             val cx = size.width / 2f
-            val origin = Offset(cx, size.height)
 
-            // Shockwave from the bottom edge
-            if (shock.value < 1f) {
-                val t = shock.value
-                drawCircle(
-                    color = color,
-                    radius = t * size.maxDimension * 1.1f,
-                    center = origin,
-                    alpha = (1f - t) * 0.8f,
-                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = (1f - t) * 34f * dp + 2f * dp),
-                )
-                drawCircle(
-                    brush = androidx.compose.ui.graphics.Brush.radialGradient(
-                        listOf(bright.copy(alpha = (1f - t) * 0.5f), Color.Transparent),
-                        center = origin,
-                        radius = (t * size.maxDimension * 0.7f).coerceAtLeast(1f),
-                    ),
-                    radius = (t * size.maxDimension * 0.7f).coerceAtLeast(1f),
-                    center = origin,
-                )
-            }
-
-            // Spark burst
-            if (sparksT.value < 1f) {
-                val t = sparksT.value
-                for (spark in sparks.value) {
-                    val dist = spark.speed * size.height * 0.55f * (1f - (1f - t) * (1f - t))
-                    val gravity = t * t * size.height * 0.18f
-                    val p = Offset(
-                        origin.x + spark.dx * dist,
-                        origin.y + spark.dy * dist + gravity,
-                    )
-                    val tail = Offset(
-                        origin.x + spark.dx * dist * 0.85f,
-                        origin.y + spark.dy * dist * 0.85f + gravity * 0.8f,
-                    )
-                    val a = (1f - t).coerceIn(0f, 1f)
-                    drawLine(bright, tail, p, strokeWidth = spark.size * dp, alpha = a, cap = StrokeCap.Round)
-                    drawCircle(color, radius = spark.size * 2f * dp, center = p, alpha = a * 0.35f)
-                }
-            }
-
-            // Border: two halves from the bottom center to the top center
+            // Two halves starting at the bottom center, meeting at the top center
             fun half(left: Boolean): Path = Path().apply {
                 val x = if (left) rect.left else rect.right
                 val sign = if (left) 1f else -1f
@@ -348,9 +275,9 @@ fun ChargingOverlay(modifier: Modifier = Modifier) {
                 cx, size.height / 2f,
                 intArrayOf(
                     color.toArgb(),
-                    bright.toArgb(),
+                    lerp(color, Color.White, 0.55f).toArgb(),
                     color.copy(alpha = 0.35f).toArgb(),
-                    lerp(color, Color.Cyan, 0.35f).toArgb(),
+                    lerp(color, Color.Cyan, 0.3f).toArgb(),
                     color.toArgb(),
                 ),
                 null,
@@ -358,62 +285,30 @@ fun ChargingOverlay(modifier: Modifier = Modifier) {
                 setLocalMatrix(Matrix().apply { setRotate(flow, cx, size.height / 2f) })
             }
 
-            val drawing = draw.value < 1f
-            val alpha = visible.value * (if (drawing) 1f else breath)
+            val alpha = visible.value * (if (draw.value < 1f) 1f else breath)
             for (left in listOf(true, false)) {
                 val full = half(left)
                 val measure = PathMeasure().apply { setPath(full, false) }
                 val segment = Path()
                 measure.getSegment(0f, measure.length * draw.value, segment, true)
                 drawIntoCanvas { canvas ->
-                    paint.reset()
-                    paint.isAntiAlias = true
-                    paint.style = android.graphics.Paint.Style.STROKE
-                    paint.strokeCap = android.graphics.Paint.Cap.ROUND
-                    paint.shader = shader
-                    // Wide outer glow
-                    paint.alpha = (alpha * 0.6f * 255).toInt()
-                    paint.strokeWidth = stroke * 6f
-                    paint.maskFilter = BlurMaskFilter(stroke * 5f, BlurMaskFilter.Blur.NORMAL)
-                    canvas.nativeCanvas.drawPath(segment.asAndroidPath(), paint)
+                    val p = glowPaint
+                    p.reset()
+                    p.isAntiAlias = true
+                    p.style = android.graphics.Paint.Style.STROKE
+                    p.strokeCap = android.graphics.Paint.Cap.ROUND
+                    p.shader = shader
+                    // Outer glow
+                    p.alpha = (alpha * 0.55f * 255).toInt()
+                    p.strokeWidth = stroke * 5f
+                    p.maskFilter = BlurMaskFilter(stroke * 4f, BlurMaskFilter.Blur.NORMAL)
+                    canvas.nativeCanvas.drawPath(segment.asAndroidPath(), p)
                     // Crisp line
-                    paint.maskFilter = null
-                    paint.alpha = (alpha * 255).toInt()
-                    paint.strokeWidth = stroke
-                    canvas.nativeCanvas.drawPath(segment.asAndroidPath(), paint)
+                    p.maskFilter = null
+                    p.alpha = (alpha * 255).toInt()
+                    p.strokeWidth = stroke
+                    canvas.nativeCanvas.drawPath(segment.asAndroidPath(), p)
                 }
-
-                // Comet heads: drawing the border on plug in, then running laps
-                val headAt = if (drawing) draw.value else comet
-                if (drawing || visible.value > 0f) {
-                    val pos = measure.getPosition(measure.length * headAt)
-                    val headAlpha = if (drawing) 1f else visible.value * 0.85f
-                    drawCircle(
-                        brush = androidx.compose.ui.graphics.Brush.radialGradient(
-                            listOf(bright.copy(alpha = headAlpha), color.copy(alpha = headAlpha * 0.4f), Color.Transparent),
-                            center = pos,
-                            radius = 26f * dp,
-                        ),
-                        radius = 26f * dp,
-                        center = pos,
-                    )
-                    drawCircle(Color.White, radius = 3.5f * dp, center = pos, alpha = headAlpha)
-                }
-            }
-
-            // Flash where the comets meet
-            if (flash.value > 0f) {
-                val top = Offset(cx, 0f)
-                val radius = (1.2f - flash.value) * size.width * 0.6f
-                drawCircle(
-                    brush = androidx.compose.ui.graphics.Brush.radialGradient(
-                        listOf(Color.White.copy(alpha = flash.value), color.copy(alpha = flash.value * 0.6f), Color.Transparent),
-                        center = top,
-                        radius = radius.coerceAtLeast(1f),
-                    ),
-                    radius = radius.coerceAtLeast(1f),
-                    center = top,
-                )
             }
         }
 
@@ -423,7 +318,7 @@ fun ChargingOverlay(modifier: Modifier = Modifier) {
                 modifier = Modifier
                     .align(Alignment.Center)
                     .graphicsLayer {
-                        val s = 0.6f + 0.4f * hero.value
+                        val s = 0.7f + 0.3f * hero.value
                         scaleX = s
                         scaleY = s
                         alpha = hero.value.coerceIn(0f, 1f)
@@ -432,41 +327,22 @@ fun ChargingOverlay(modifier: Modifier = Modifier) {
             ) {
                 Text(
                     "⚡",
-                    fontSize = 56.sp,
+                    fontSize = 40.sp,
                     color = color,
-                    modifier = Modifier.graphicsLayer {
-                        // A little jolt while counting
-                        rotationZ = (1f - count.value) * 18f * kotlin.math.sin(count.value * 30f)
-                    },
                 )
                 Text(
-                    "${(info.level * 100 * count.value).roundToInt()}%",
-                    fontSize = 96.sp,
+                    "${(info.level * 100).roundToInt()}%",
+                    fontSize = 72.sp,
                     fontWeight = FontWeight.Black,
                     color = Color.White,
                     style = MaterialTheme.typography.displayLarge.copy(
                         shadow = androidx.compose.ui.graphics.Shadow(
-                            color = color,
-                            blurRadius = 60f,
+                            color = color.copy(alpha = 0.8f),
+                            blurRadius = 40f,
                         )
                     ),
                 )
             }
-        }
-    }
-}
-
-/** A spark of the plug in burst: direction (upwards), speed and size. */
-private class Spark(val dx: Float, val dy: Float, val speed: Float, val size: Float) {
-    companion object {
-        fun random(): Spark {
-            val angle = Math.PI + Math.random() * Math.PI // upper half
-            return Spark(
-                dx = kotlin.math.cos(angle).toFloat(),
-                dy = kotlin.math.sin(angle).toFloat(),
-                speed = (0.4 + Math.random() * 0.8).toFloat(),
-                size = (1.5 + Math.random() * 2.5).toFloat(),
-            )
         }
     }
 }
