@@ -1410,6 +1410,7 @@
     <string name="focus_start_title">Start %1$s for…</string>
     <string name="focus_status_on">On</string>
     <string name="focus_end">End</string>
+    <string name="focus_off">Off</string>
     <string name="focus_until">until %1$s</string>
     <string name="focus_until_ended">Until I end it</string>
     <string name="focus_allowed_apps">Allowed apps</string>
@@ -1452,6 +1453,7 @@
     <string name="recap_same">About the same %1$s</string>
     <string name="recap_watched">Watched apps</string>
     <string name="recap_pause">Pause screen</string>
+    <string name="recap_no_pauses">No pauses yet</string>
     <plurals name="recap_skips">
         <item quantity="one">Stopped you once</item>
         <item quantity="other">Stopped you %1$d×</item>

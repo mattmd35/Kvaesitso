@@ -257,8 +257,10 @@ private fun RecapContent(recap: Recap) {
             )
             StatTile(
                 label = stringResource(R.string.recap_pause),
-                value = pluralStringResource(R.plurals.recap_skips, recap.skips, recap.skips),
-                detail = pluralStringResource(R.plurals.recap_opens, recap.opens, recap.opens),
+                value = if (recap.skips + recap.opens == 0) stringResource(R.string.recap_no_pauses)
+                else pluralStringResource(R.plurals.recap_skips, recap.skips, recap.skips),
+                detail = if (recap.skips + recap.opens == 0) null
+                else pluralStringResource(R.plurals.recap_opens, recap.opens, recap.opens),
                 modifier = Modifier.weight(1f),
             )
         }

@@ -126,6 +126,7 @@ fun SearchColumn(
 
     val bestMatch by viewModel.bestMatch
     val activeFocus by viewModel.activeFocus.collectAsState()
+    val focusModes by viewModel.focusModes.collectAsState(emptyList())
 
     val query by viewModel.searchQuery
     val isSearchEmpty by viewModel.isSearchEmpty
@@ -308,11 +309,12 @@ fun SearchColumn(
                     }
                 }
 
-                val focus = activeFocus
-                if (focus != null && isSearchEmpty && allAppsEnabled) {
-                    item(key = "focus-banner") {
-                        de.mm20.launcher2.ui.mindfullaunch.FocusBanner(
-                            focus = focus,
+                if (focusModes.isNotEmpty() && isSearchEmpty && allAppsEnabled) {
+                    item(key = "focus-switcher") {
+                        de.mm20.launcher2.ui.mindfullaunch.FocusSwitcher(
+                            modes = focusModes,
+                            active = activeFocus,
+                            onStart = { id, minutes -> viewModel.startFocus(id, minutes) },
                             onEnd = { viewModel.endFocus() },
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                         )

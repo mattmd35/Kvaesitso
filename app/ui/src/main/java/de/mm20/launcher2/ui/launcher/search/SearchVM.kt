@@ -50,6 +50,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import org.koin.core.component.KoinComponent
@@ -142,6 +143,8 @@ class SearchVM : ViewModel(), KoinComponent {
     val activeFocus = mindfulLaunch.activeFocus
 
     fun endFocus() = mindfulLaunch.endFocus()
+    fun startFocus(id: String, minutes: Int?) = mindfulLaunch.startFocus(id, minutes)
+    val focusModes = mindfulLaunch.data.map { it?.focusModes ?: emptyList() }
 
     private fun <T : SavableSearchable> List<T>.focusFiltered(
         focus: de.mm20.launcher2.mindfullaunch.ActiveFocus?,

@@ -1359,7 +1359,9 @@ internal fun LauncherScaffold(
             mutableStateOf(state.currentGesture?.orientation)
         }
 
-        LaunchedEffect(state.isSettledOnSecondaryPage) {
+        // Also keyed on the gesture: a page hop goes settled → home → settled within one frame,
+        // which alone wouldn't restart this effect and would leave the old orientation behind.
+        LaunchedEffect(state.isSettledOnSecondaryPage, state.currentGesture) {
             if (!state.isSettledOnSecondaryPage) {
                 draggableOrientation = null
             } else {

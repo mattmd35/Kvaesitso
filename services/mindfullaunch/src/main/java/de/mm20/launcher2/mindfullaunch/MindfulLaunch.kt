@@ -200,7 +200,8 @@ class MindfulLaunch internal constructor(
                 val today = today()
                 val base = if (it.day == today) it
                 else it.copy(day = today, opensToday = emptyMap(), skipsToday = emptyMap())
-                val day = base.history[today] ?: PauseDay()
+                // Seed from today's counters, which existed before the per day history did
+                val day = base.history[today] ?: base.todayFromCounters(today)
                 val history = (base.history + (today to if (skipped) day.copy(skips = day.skips + 1)
                 else day.copy(opens = day.opens + 1)))
                     // keep two months, enough to compare one month with the one before
@@ -360,7 +361,10 @@ class MindfulLaunch internal constructor(
         val data = data.value
         val watched = data?.watchedPackages ?: emptySet()
         val days = recentDays(2 * n)
-        val history = data?.history ?: emptyMap()
+        val history = (data?.history ?: emptyMap()).let { h ->
+            val today = today()
+            if (data != null && today !in h) h + (today to data.todayFromCounters(today)) else h
+        }
         val currentDays = days.takeLast(n)
         val previousDays = days.take(n)
 
@@ -450,6 +454,11 @@ class MindfulLaunch internal constructor(
     }
 
     private class RecapDay(val start: Long, val perApp: Map<String, Long>)
+
+    private fun MindfulLaunchData.todayFromCounters(today: Int): PauseDay {
+        if (day != today) return PauseDay()
+        return PauseDay(opens = opensToday.values.sum(), skips = skipsToday.values.sum())
+    }
 
     companion object {
         fun today(): Int {
