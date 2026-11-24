@@ -123,6 +123,10 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animate
 import kotlinx.coroutines.coroutineScope
 import kotlin.math.absoluteValue
 import kotlin.math.pow
@@ -646,9 +650,21 @@ internal class LauncherScaffoldState(
     /**
      * Horizontal drag while a vertically opened page (e.g. widgets on swipe down) is open: lets
      * the user hop straight to the left / right page instead of going home first.
+     *
+     * The hop is a blend rather than a real page transition: the current page slides, shrinks,
+     * fades and blurs away, the pages are swapped while nothing is visible, and the new page
+     * glides in from the other side and comes into focus.
      */
-    var hopOffset by mutableFloatStateOf(0f)
+    private var hopOffset by mutableFloatStateOf(0f)
+
+    /** Visual state of the hop, applied to the whole scaffold. */
+    var hopX by mutableFloatStateOf(0f)
         private set
+    var hopScale by mutableFloatStateOf(1f)
+        private set
+    var hopAlpha by mutableFloatStateOf(1f)
+        private set
+    private var isHopping = false
 
     val canHop by derivedStateOf {
         !isLocked && isSettledOnSecondaryPage &&
@@ -657,7 +673,7 @@ internal class LauncherScaffoldState(
     }
 
     private fun hopTarget(offset: Float, velocity: Float = 0f): Gesture? {
-        val threshold = size.width * 0.2f
+        val threshold = size.width * 0.18f
         return when {
             (offset < -threshold || velocity < -velocityThreshold) && offset <= 0f -> Gesture.SwipeLeft
             (offset > threshold || velocity > velocityThreshold) && offset >= 0f -> Gesture.SwipeRight
@@ -665,28 +681,107 @@ internal class LauncherScaffoldState(
         }?.takeIf { config[it] != null }
     }
 
+    /** Drag feedback: follows the finger with resistance, shrinks and dims a little. */
+    private fun applyHopDrag() {
+        val frac = (hopOffset.absoluteValue / size.width).coerceIn(0f, 1f)
+        // Resistance grows the further you pull
+        hopX = hopOffset * 0.4f * (1f - frac * 0.4f)
+        hopScale = 1f - 0.07f * frac
+        hopAlpha = 1f - 0.35f * frac
+    }
+
     fun onHopDrag(delta: Float) {
-        if (!canHop) return
+        if (!canHop || isHopping) return
         val before = hopTarget(hopOffset)
         hopOffset += delta
+        applyHopDrag()
         if (before != hopTarget(hopOffset)) onHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
     }
 
     suspend fun onHopStopped(velocity: Float) {
+        if (isHopping) return
         val target = if (canHop) hopTarget(hopOffset, velocity) else null
-        val from = hopOffset
-        coroutineScope {
-            launch {
-                androidx.compose.animation.core.animate(from, 0f, animationSpec = spring()) { v, _ ->
-                    hopOffset = v
+        if (target == null) {
+            // Spring back
+            val from = hopOffset
+            animate(from, 0f, initialVelocity = velocity, animationSpec = spring(dampingRatio = 0.75f, stiffness = Spring.StiffnessMediumLow)) { v, _ ->
+                hopOffset = v
+                applyHopDrag()
+            }
+            return
+        }
+        isHopping = true
+        try {
+            val dir = if (target == Gesture.SwipeLeft) -1f else 1f
+            val distance = size.width * 0.45f
+
+            // 1. Out: keep moving with the finger, fade and blur away
+            val x0 = hopX
+            val s0 = hopScale
+            val a0 = hopAlpha
+            animate(0f, 1f, animationSpec = tween(170, easing = FastOutLinearInEasing)) { t, _ ->
+                hopX = lerp(x0, dir * distance, t)
+                hopScale = lerp(s0, 0.9f, t)
+                hopAlpha = lerp(a0, 0f, t)
+            }
+            hopOffset = 0f
+
+            // 2. Swap the pages while nothing is visible
+            switchToPageInstantly(target)
+            onHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+
+            // 3. In: from the opposite side, settle with a soft spring
+            hopX = -dir * distance * 0.6f
+            hopScale = 0.94f
+            coroutineScope {
+                launch {
+                    animate(hopX, 0f, animationSpec = spring(dampingRatio = 0.82f, stiffness = Spring.StiffnessLow)) { v, _ ->
+                        hopX = v
+                    }
+                }
+                launch {
+                    animate(hopScale, 1f, animationSpec = spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessLow)) { v, _ ->
+                        hopScale = v
+                    }
+                }
+                launch {
+                    animate(0f, 1f, animationSpec = tween(320, easing = LinearOutSlowInEasing)) { v, _ ->
+                        hopAlpha = v
+                    }
                 }
             }
-            if (target != null) {
-                navigateBack(fast = true)
-                navigateToPage(target)
-            }
+        } finally {
+            hopX = 0f
+            hopScale = 1f
+            hopAlpha = 1f
+            hopOffset = 0f
+            isHopping = false
         }
     }
+
+    /**
+     * Moves from the current secondary page to the page of [gesture] without any animation.
+     */
+    private suspend fun switchToPageInstantly(gesture: Gesture) {
+        val old = currentComponent ?: return
+        val component = config[gesture]?.component ?: return
+        val controller = getAnimationController(gesture) ?: return
+        isSettledOnSecondaryPage = false
+        transitionToPage(ScaffoldPage.Home, old) {
+            currentOffset3D = Offset3D.Zero
+        }
+        currentGesture = gesture
+        transitionToPage(ScaffoldPage.Secondary, component) {
+            currentOffset3D = controller.calculateTargetOffset(
+                direction = gesture,
+                targetPage = ScaffoldPage.Secondary,
+                size = size,
+            )
+            isSettledOnSecondaryPage = true
+        }
+    }
+
+    private fun lerp(a: Float, b: Float, t: Float) = a + (b - a) * t
 
     suspend fun onDoubleTap() {
         performTapGesture(Gesture.DoubleTap)
@@ -1325,8 +1420,15 @@ internal fun LauncherScaffold(
                     },
                 )
                 .graphicsLayer {
-                    // Follows the finger a little while hopping
-                    translationX = state.hopOffset * 0.25f
+                    // Page hop visuals, see LauncherScaffoldState.onHopStopped
+                    translationX = state.hopX
+                    scaleX = state.hopScale
+                    scaleY = state.hopScale
+                    alpha = state.hopAlpha
+                    val blur = (1f - state.hopAlpha) * 28f
+                    renderEffect = if (blur > 0.5f && android.os.Build.VERSION.SDK_INT >= 31) {
+                        androidx.compose.ui.graphics.BlurEffect(blur, blur)
+                    } else null
                 }
                 .draggable(
                     state = rememberDraggableState {
