@@ -60,6 +60,40 @@ class SearchVM : ViewModel(), KoinComponent {
 
     private val favoritesService: FavoritesService by inject()
     private val mindfulLaunch: de.mm20.launcher2.mindfullaunch.MindfulLaunch by inject()
+    private val widgetsService: de.mm20.launcher2.services.widgets.WidgetsService by inject()
+    private var clipboardAction: ClipboardAction? = null
+
+    /**
+     * Offers what was just copied as an action while the search is empty.
+     */
+    fun refreshClipboard(context: Context) {
+        clipboardAction = ClipboardAction.fromClipboard(context) { text ->
+            searchQuery.value = text
+            search(text, forceRestart = true)
+        }
+        if (searchQuery.value.isEmpty()) {
+            searchActionResults.updateItems(listOfNotNull(clipboardAction))
+        }
+    }
+
+    private fun quickCapture(query: String): QuickCaptureAction? {
+        val (text, todo) = QuickCaptureAction.parse(query) ?: return null
+        val appContext: Context = getKoin().get()
+        return QuickCaptureAction(
+            label = appContext.getString(
+                if (todo) de.mm20.launcher2.ui.R.string.quick_capture_todo
+                else de.mm20.launcher2.ui.R.string.quick_capture_note,
+                text,
+            ),
+            text = text,
+            todo = todo,
+            widgetsService = widgetsService,
+            onDone = {
+                searchQuery.value = ""
+                search("", forceRestart = true)
+            },
+        )
+    }
     private val searchableRepository: SavableSearchableRepository by inject()
     private val permissionsManager: PermissionsManager by inject()
     private val profileManager: ProfileManager by inject()
@@ -268,7 +302,7 @@ class SearchVM : ViewModel(), KoinComponent {
                         hiddenItems += hiddenPrivateApps
                         previousResults = SearchResults(apps = apps)
 
-                        searchActionResults.clear()
+                        searchActionResults.updateItems(listOfNotNull(clipboardAction))
                         appResults.updateItems(apps)
                         workAppResults.updateItems(workApps)
                         privateSpaceAppResults.updateItems(privateApps)
@@ -341,12 +375,16 @@ class SearchVM : ViewModel(), KoinComponent {
                         calculatorResults.updateItems(results.calculators)
                         unitConverterResults.updateItems(results.unitConverters)
 
-                        if (results.searchActions != null) {
-                            searchActionResults.updateItems(results.searchActions!!)
+                        val capture = quickCapture(query)
+                        if (results.searchActions != null || capture != null) {
+                            searchActionResults.updateItems(
+                                listOfNotNull(capture) + (results.searchActions ?: emptyList())
+                            )
                         }
 
                         if (launchOnEnter.value) {
                             bestMatch.value = when {
+                                capture != null -> capture
                                 appResults.isNotEmpty() -> appResults.first()
                                 appShortcutResults.isNotEmpty() -> appShortcutResults.first()
                                 calendarResults.isNotEmpty() -> calendarResults.first()

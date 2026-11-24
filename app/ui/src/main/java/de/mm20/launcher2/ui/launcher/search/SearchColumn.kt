@@ -127,6 +127,11 @@ fun SearchColumn(
     val bestMatch by viewModel.bestMatch
     val activeFocus by viewModel.activeFocus.collectAsState()
     val focusModes by viewModel.focusModes.collectAsState(emptyList())
+    // What was just copied shows up as an action (only readable while we're in front)
+    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
+        viewModel.refreshClipboard(context)
+        onPauseOrDispose { }
+    }
 
     val query by viewModel.searchQuery
     val isSearchEmpty by viewModel.isSearchEmpty

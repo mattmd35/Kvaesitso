@@ -1479,4 +1479,10 @@
         <item quantity="other">%1$d days</item>
     </plurals>
     <string name="clock_focus_none">No focus modes yet. Add one in Mindful launch settings.</string>
+    <string name="quick_capture_note">Save note: %1$s</string>
+    <string name="quick_capture_todo">Add to-do: %1$s</string>
+    <string name="quick_capture_saved_note">Saved to notes</string>
+    <string name="quick_capture_saved_todo">Added to your to-dos</string>
+    <string name="clipboard_open">Open %1$s</string>
+    <string name="clipboard_search">Search “%1$s”</string>
 </resources>
