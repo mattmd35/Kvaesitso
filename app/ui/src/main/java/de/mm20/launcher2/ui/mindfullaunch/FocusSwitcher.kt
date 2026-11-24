@@ -60,14 +60,12 @@ fun FocusSwitcher(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(
-            painterResource(R.drawable.do_not_disturb_on_24px),
-            contentDescription = stringResource(R.string.focus_modes),
-            tint = if (active != null) MaterialTheme.colorScheme.tertiary
+        Text(
+            stringResource(R.string.focus_label),
+            style = MaterialTheme.typography.labelLarge,
+            color = if (active != null) MaterialTheme.colorScheme.tertiary
             else MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier
-                .padding(start = 4.dp)
-                .size(20.dp),
+            modifier = Modifier.padding(start = 8.dp, end = 2.dp),
         )
         FocusChip(
             label = stringResource(R.string.focus_off),

@@ -102,9 +102,9 @@ fun FocusModeSettingsScreen(id: String) {
                         title = stringResource(R.string.focus_status_on),
                         summary = active?.let { focusEndSummary(context, it.endsAt) },
                         icon = R.drawable.do_not_disturb_on_24px,
-                        onClick = { viewModel.end() },
+                        onClick = { MindfulLaunchGate.changeFocus(context) { viewModel.end() } },
                         controls = {
-                            TextButton(onClick = { viewModel.end() }) {
+                            TextButton(onClick = { MindfulLaunchGate.changeFocus(context) { viewModel.end() } }) {
                                 Text(stringResource(R.string.focus_end))
                             }
                         },
@@ -133,13 +133,15 @@ fun FocusModeSettingsScreen(id: String) {
                     enabled = false,
                 )
                 for (pkg in mode.allowedPackages.sorted()) {
-                    FocusAppPreference(appsVM, pkg) {
+                    FocusAppPreference(appsVM, pkg, removable = !isActive) {
                         viewModel.update(id) { it.copy(allowedPackages = it.allowedPackages - pkg) }
                     }
                 }
                 Preference(
                     title = stringResource(R.string.focus_choose_apps),
+                    summary = if (isActive) stringResource(R.string.focus_locked_while_on) else null,
                     icon = R.drawable.add_24px,
+                    enabled = !isActive,
                     onClick = { showPicker = true },
                 )
             }
@@ -152,6 +154,7 @@ fun FocusModeSettingsScreen(id: String) {
                     summary = if (schedule.enabled) scheduleSummary(context, schedule) else null,
                     icon = R.drawable.schedule_24px,
                     value = schedule.enabled,
+                    enabled = !isActive,
                     onValueChanged = { on ->
                         viewModel.update(id) { it.copy(schedule = schedule.copy(enabled = on)) }
                     },
@@ -167,6 +170,7 @@ fun FocusModeSettingsScreen(id: String) {
                             val selected = day in schedule.days
                             FilterChip(
                                 selected = selected,
+                                enabled = !isActive,
                                 onClick = {
                                     val days = if (selected) schedule.days - day else schedule.days + day
                                     viewModel.update(id) { it.copy(schedule = schedule.copy(days = days)) }
@@ -180,11 +184,13 @@ fun FocusModeSettingsScreen(id: String) {
                     Preference(
                         title = stringResource(R.string.focus_schedule_from),
                         summary = formatMinute(context, schedule.startMinute),
+                        enabled = !isActive,
                         onClick = { editTime = true },
                     )
                     Preference(
                         title = stringResource(R.string.focus_schedule_to),
                         summary = formatMinute(context, schedule.endMinute),
+                        enabled = !isActive,
                         onClick = { editTime = false },
                     )
                 }
@@ -206,6 +212,7 @@ fun FocusModeSettingsScreen(id: String) {
                             tint = MaterialTheme.colorScheme.error,
                         )
                     },
+                    enabled = !isActive,
                     onClick = { showDelete = true },
                 )
             }
@@ -237,8 +244,8 @@ fun FocusModeSettingsScreen(id: String) {
             name = mode.name,
             onDismiss = { showStart = false },
             onStart = { minutes ->
-                viewModel.start(id, minutes)
                 showStart = false
+                MindfulLaunchGate.changeFocus(context) { viewModel.start(id, minutes) }
             },
         )
     }
@@ -332,6 +339,7 @@ internal fun FocusStartDialog(
 private fun FocusAppPreference(
     viewModel: MindfulLaunchSettingsScreenVM,
     packageName: String,
+    removable: Boolean = true,
     onRemove: () -> Unit,
 ) {
     val app by remember(packageName) { viewModel.getApp(packageName) }
@@ -343,11 +351,13 @@ private fun FocusAppPreference(
     Preference(
         title = { Text(app?.let { it.labelOverride ?: it.label } ?: packageName) },
         icon = { ShapedLauncherIcon(size = iconSize, icon = { icon }) },
-        controls = {
-            IconButton(onClick = onRemove) {
-                Icon(painterResource(R.drawable.close_24px), null)
+        controls = if (removable) {
+            {
+                IconButton(onClick = onRemove) {
+                    Icon(painterResource(R.drawable.close_24px), null)
+                }
             }
-        },
+        } else null,
     )
 }
 

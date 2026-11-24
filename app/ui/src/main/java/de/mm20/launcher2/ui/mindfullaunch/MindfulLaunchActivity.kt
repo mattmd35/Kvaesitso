@@ -90,12 +90,19 @@ class MindfulLaunchActivity : BaseActivity() {
     private val iconService: IconService by inject()
 
     private var searchable: SavableSearchable? = null
+    private var focusChange: MindfulLaunchGate.FocusChange? = null
     private var packageName: String? = null
     private var decided = false
     private var nfcGate by mutableStateOf(NfcGate.None)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        MindfulLaunchGate.pendingFocusChange?.let {
+            MindfulLaunchGate.pendingFocusChange = null
+            focusChange = it
+            showFocusChange(it)
+            return
+        }
         val searchable = MindfulLaunchGate.pending ?: return finish()
         MindfulLaunchGate.pending = null
         this.searchable = searchable
@@ -147,6 +154,54 @@ class MindfulLaunchActivity : BaseActivity() {
         }
     }
 
+    /**
+     * Same pause screen, but for leaving a focus mode: a longer wait, no app stats.
+     */
+    private fun showFocusChange(change: MindfulLaunchGate.FocusChange) {
+        enableEdgeToEdge()
+        val data = mindfulLaunch.data.value
+        val delaySeconds = ((data?.delaySeconds ?: 5) * 3).coerceAtLeast(15)
+        val phrase = MindfulText.phrase(this, data?.spicy == true)
+        val leave = getString(R.string.focus_leave, change.modeName)
+        val sentence = getString(R.string.focus_leave_sentence, change.modeName)
+        setContent {
+            LauncherTheme {
+                ProvideSettings {
+                    BackHandler { skip() }
+                    PauseScreen(
+                        phrase = phrase,
+                        label = leave,
+                        opensToday = -1,
+                        timeToday = null,
+                        delaySeconds = delaySeconds,
+                        nfcGate = nfcGate,
+                        unlockMath = data?.unlockMath == true,
+                        unlockTyping = data?.unlockTyping == true,
+                        instead = null,
+                        focusName = null,
+                        headline = getString(R.string.focus_leave_headline, change.modeName),
+                        typingSentence = sentence,
+                        onOpenInstead = {},
+                        icon = {
+                            androidx.compose.material3.Icon(
+                                androidx.compose.ui.res.painterResource(R.drawable.do_not_disturb_on_24px),
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(72.dp),
+                            )
+                        },
+                        onOpen = { open() },
+                        onSkip = { skip() },
+                        onEnableNfc = {
+                            startActivity(Intent(Settings.ACTION_NFC_SETTINGS))
+                        },
+                        onWrongTagShown = { nfcGate = NfcGate.Ready },
+                    )
+                }
+            }
+        }
+    }
+
     override fun onResume() {
         super.onResume()
         val adapter = NfcAdapter.getDefaultAdapter(this)
@@ -178,6 +233,14 @@ class MindfulLaunchActivity : BaseActivity() {
     }
 
     private fun open() {
+        focusChange?.let {
+            if (decided) return
+            decided = true
+            it.apply()
+            finish()
+            overridePendingTransition(0, 0)
+            return
+        }
         val searchable = searchable ?: return
         val packageName = packageName ?: return
         if (decided) return
@@ -201,6 +264,10 @@ class MindfulLaunchActivity : BaseActivity() {
     }
 
     private fun skip() {
+        if (focusChange != null) {
+            decided = true
+            return finish()
+        }
         val packageName = packageName ?: return finish()
         if (decided) return
         decided = true
@@ -228,6 +295,8 @@ private fun PauseScreen(
     unlockTyping: Boolean,
     instead: InsteadContent?,
     focusName: String?,
+    headline: String? = null,
+    typingSentence: String? = null,
     onOpenInstead: (String) -> Unit,
     icon: @Composable () -> Unit,
     onOpen: () -> Unit,
@@ -313,7 +382,14 @@ private fun PauseScreen(
                 textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(12.dp))
-            Text(
+            if (headline != null) {
+                Text(
+                    text = headline,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+            } else if (opensToday >= 0) Text(
                 text = if (opensToday == 0) stringResource(R.string.mindful_launch_first_today)
                 else pluralStringResource(R.plurals.mindful_launch_opens_today, opensToday, opensToday),
                 style = MaterialTheme.typography.bodyLarge,
@@ -359,15 +435,16 @@ private fun PauseScreen(
                     label = "openLabel",
                 ) {
                     Text(
-                        if (it < 0) stringResource(R.string.mindful_launch_open, label)
-                        else stringResource(R.string.mindful_launch_wait, it)
+                        if (it >= 0) stringResource(R.string.mindful_launch_wait, it)
+                        else if (headline != null) label
+                        else stringResource(R.string.mindful_launch_open, label)
                     )
                 }
             }
             if (unlockMath || unlockTyping) {
                 when (challenge) {
                     Challenge.Math -> MathChallenge(onSolved = onOpen)
-                    Challenge.Typing -> TypingChallenge(label = label, onDone = onOpen)
+                    Challenge.Typing -> TypingChallenge(label = label, onDone = onOpen, sentence = typingSentence)
                     null -> {
                         if (unlockMath) {
                             OutlinedButton(
@@ -396,6 +473,7 @@ private fun PauseScreen(
 
                 NfcGate.Ready, NfcGate.WrongTag -> Text(
                     text = if (nfcGate == NfcGate.WrongTag) stringResource(R.string.mindful_launch_nfc_wrong_tag)
+                    else if (headline != null) stringResource(R.string.focus_leave_nfc)
                     else stringResource(R.string.mindful_launch_nfc_scan_to_open, label),
                     style = MaterialTheme.typography.bodyMedium,
                     color = if (nfcGate == NfcGate.WrongTag) MaterialTheme.colorScheme.error

@@ -22,6 +22,29 @@ object MindfulLaunchGate : KoinComponent {
      */
     internal var pending: SavableSearchable? = null
 
+    /**
+     * Leaving or switching an active focus mode, waiting behind the pause screen.
+     */
+    internal class FocusChange(val modeName: String, val apply: () -> Unit)
+
+    internal var pendingFocusChange: FocusChange? = null
+
+    /**
+     * Runs [apply] right away if no focus mode is on; otherwise only after getting through the
+     * pause screen, so leaving focus is a decision too.
+     */
+    fun changeFocus(context: Context, apply: () -> Unit) {
+        val active = mindfulLaunch.currentFocus()
+        if (active == null) {
+            apply()
+            return
+        }
+        pendingFocusChange = FocusChange(active.mode.name, apply)
+        val intent = Intent(context, MindfulLaunchActivity::class.java)
+        if (context !is Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        context.startActivity(intent)
+    }
+
     fun packageOf(searchable: SavableSearchable): String? = when (searchable) {
         is Application -> searchable.componentName.packageName
         is AppShortcut -> searchable.componentName?.packageName

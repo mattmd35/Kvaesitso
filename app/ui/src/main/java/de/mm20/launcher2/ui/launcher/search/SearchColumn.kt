@@ -314,8 +314,17 @@ fun SearchColumn(
                         de.mm20.launcher2.ui.mindfullaunch.FocusSwitcher(
                             modes = focusModes,
                             active = activeFocus,
-                            onStart = { id, minutes -> viewModel.startFocus(id, minutes) },
-                            onEnd = { viewModel.endFocus() },
+                            // Leaving or switching an active mode goes through the pause screen
+                            onStart = { id, minutes ->
+                                de.mm20.launcher2.ui.mindfullaunch.MindfulLaunchGate.changeFocus(context) {
+                                    viewModel.startFocus(id, minutes)
+                                }
+                            },
+                            onEnd = {
+                                de.mm20.launcher2.ui.mindfullaunch.MindfulLaunchGate.changeFocus(context) {
+                                    viewModel.endFocus()
+                                }
+                            },
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                         )
                     }

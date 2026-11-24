@@ -1411,6 +1411,12 @@
     <string name="focus_status_on">On</string>
     <string name="focus_end">End</string>
     <string name="focus_off">Off</string>
+    <string name="focus_label">Focus</string>
+    <string name="focus_leave">Leave %1$s</string>
+    <string name="focus_leave_headline">You\'re in %1$s. Sure you want out?</string>
+    <string name="focus_leave_sentence">I really want to leave %1$s right now</string>
+    <string name="focus_leave_nfc">Scan your tag to leave</string>
+    <string name="focus_locked_while_on">Locked while this mode is on</string>
     <string name="focus_until">until %1$s</string>
     <string name="focus_until_ended">Until I end it</string>
     <string name="focus_allowed_apps">Allowed apps</string>

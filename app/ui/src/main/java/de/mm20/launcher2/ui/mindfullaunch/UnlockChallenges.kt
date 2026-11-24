@@ -95,8 +95,8 @@ internal fun MathChallenge(onSolved: () -> Unit) {
 }
 
 @Composable
-internal fun TypingChallenge(label: String, onDone: () -> Unit) {
-    val target = stringResource(R.string.mindful_launch_unlock_typing_sentence, label)
+internal fun TypingChallenge(label: String, onDone: () -> Unit, sentence: String? = null) {
+    val target = sentence ?: stringResource(R.string.mindful_launch_unlock_typing_sentence, label)
     var input by remember { mutableStateOf("") }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
@@ -138,7 +138,7 @@ internal fun TypingChallenge(label: String, onDone: () -> Unit) {
         )
         Spacer(Modifier.height(8.dp))
         Button(onClick = onDone, enabled = matches, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.mindful_launch_open, label))
+            Text(if (sentence != null) label else stringResource(R.string.mindful_launch_open, label))
         }
     }
 }
