@@ -1471,4 +1471,12 @@
         <item quantity="one">Opened anyway once</item>
         <item quantity="other">Opened anyway %1$d×</item>
     </plurals>
+    <string name="clock_up_next_nothing">No alarm or event coming up</string>
+    <string name="clock_up_next_now">now</string>
+    <string name="clock_up_next_in">in %1$s</string>
+    <plurals name="clock_days">
+        <item quantity="one">1 day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <string name="clock_focus_none">No focus modes yet. Add one in Mindful launch settings.</string>
 </resources>
