@@ -22,6 +22,21 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.withInfiniteAnimationFrameMillis
 import androidx.compose.foundation.Canvas
+import de.mm20.launcher2.ui.R
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.draw.clip
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -151,11 +166,11 @@ fun NavBarEffects(
                 val bubble = newBubbles[i]
                 val oldBubble = bubbles[i]
                 if (oldBubble.lifetime <= 0f) {
-                    bubble.posX = (Math.random() * 96 - 48).toFloat() * dp
+                    bubble.posX = (Math.random() * 64 - 32).toFloat() * dp
                     bubble.posY = 0f
                     bubble.deltaX = (Math.random() - 0.5).toFloat() * 1.2f * dp
                     bubble.deltaY = (Math.random().toFloat() * 3f + 1f) * dp
-                    bubble.radius = (Math.random() * 4 + 3).toFloat() * dp
+                    bubble.radius = (Math.random() * 2 + 2).toFloat() * dp
                     bubble.lifetime = (Math.random() * 100 + 60).toInt().toFloat()
                 } else {
                     bubble.posX = oldBubble.deltaX + oldBubble.posX
@@ -176,17 +191,17 @@ fun NavBarEffects(
             val y = size.height - bubble.posY
             val alpha = (bubble.lifetime / 160f).coerceIn(0f, 1f)
             // soft halo + bright core
-            drawCircle(color = tint, radius = bubble.radius * 2.2f, alpha = alpha * 0.18f, center = Offset(x, y))
-            drawCircle(color = lerp(tint, Color.White, 0.6f), radius = bubble.radius, alpha = alpha * 0.9f, center = Offset(x, y))
+            drawCircle(color = tint, radius = bubble.radius * 1.8f, alpha = alpha * 0.12f, center = Offset(x, y))
+            drawCircle(color = lerp(tint, Color.White, 0.6f), radius = bubble.radius, alpha = alpha * 0.7f, center = Offset(x, y))
         }
     }
 }
 
 /**
- * Drawn on top of the launcher while charging:
- * - on plug in, a glowing border draws itself along the screen edge (from the bottom, meeting at
- *   the top) and a big battery percentage pops in the middle for a moment
- * - after that the border keeps slowly flowing and breathing; faster with more current
+ * Drawn on top of the launcher while charging, kept calm:
+ * - plugging in: a thin gradient line fades in along the screen edge, and a small pill with the
+ *   battery level slides up near the bottom for a moment
+ * - while charging: only a faint, slowly breathing edge glow
  */
 @Composable
 fun ChargingOverlay(modifier: Modifier = Modifier) {
@@ -194,46 +209,43 @@ fun ChargingOverlay(modifier: Modifier = Modifier) {
     val view = LocalView.current
     val density = LocalDensity.current
 
-    val draw = remember { Animatable(0f) }      // 0..1 border drawn
-    val visible = remember { Animatable(0f) }   // overall fade
-    val hero = remember { Animatable(0f) }      // percentage pop
+    val edge = remember { Animatable(0f) }   // 0..1 edge line strength
+    val pill = remember { Animatable(0f) }   // 0..1 level pill
+
     LaunchedEffect(info.charging) {
         if (info.charging && info.initial) {
-            // Already charging when the launcher started: no entrance show
-            visible.snapTo(1f)
-            draw.snapTo(1f)
+            edge.snapTo(0.35f)
         } else if (info.charging) {
-            launch { visible.animateTo(1f, tween(300)) }
-            draw.snapTo(0f)
-            launch { draw.animateTo(1f, tween(1400, easing = FastOutSlowInEasing)) }
+            view.performHapticFeedback(android.view.HapticFeedbackConstants.CONFIRM)
             launch {
-                hero.snapTo(0f)
-                hero.animateTo(1f, spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessLow))
-                delay(1600)
-                hero.animateTo(0f, tween(500))
+                edge.animateTo(1f, tween(700, easing = FastOutSlowInEasing))
+                delay(900)
+                edge.animateTo(0.35f, tween(1600, easing = FastOutSlowInEasing))
+            }
+            launch {
+                pill.animateTo(1f, spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessLow))
+                delay(2200)
+                pill.animateTo(0f, tween(450, easing = FastOutSlowInEasing))
             }
         } else {
-            hero.snapTo(0f)
-            visible.animateTo(0f, tween(500))
+            pill.snapTo(0f)
+            edge.animateTo(0f, tween(600))
         }
     }
 
-    // Flow speed and breathing depend on the charging current
-    val speed = (6000 - info.intensity.coerceIn(1, 30) * 140).coerceAtLeast(1800)
-    val flow by rememberInfiniteTransition(label = "flow").animateFloat(
-        0f, 360f,
-        infiniteRepeatable(tween(speed, easing = LinearEasing)),
-        label = "rotation",
-    )
     val breath by rememberInfiniteTransition(label = "breath").animateFloat(
-        0.55f, 1f,
-        infiniteRepeatable(tween(1800, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        0.7f, 1f,
+        infiniteRepeatable(tween(3200, easing = FastOutSlowInEasing), RepeatMode.Reverse),
         label = "breath",
     )
+    val flow by rememberInfiniteTransition(label = "flow").animateFloat(
+        0f, 360f,
+        infiniteRepeatable(tween(14000, easing = LinearEasing)),
+        label = "rotation",
+    )
 
-    if (visible.value <= 0f && !info.charging) return
+    if (edge.value <= 0f && pill.value <= 0f && !info.charging) return
 
-    // Match the display's rounded corners where Android tells us
     val cornerPx = remember(view) {
         val insets = view.rootWindowInsets
         val fromDisplay = if (Build.VERSION.SDK_INT >= 31 && insets != null) {
@@ -242,106 +254,97 @@ fun ChargingOverlay(modifier: Modifier = Modifier) {
         fromDisplay ?: (36f * density.density)
     }
     val color = levelColor(info.level)
-    val glowPaint = remember { android.graphics.Paint() }
-    val strokeDp = density.density
+    val paint = remember { android.graphics.Paint() }
+    val dp = density.density
 
     Box(modifier.fillMaxSize()) {
         Canvas(Modifier.fillMaxSize()) {
-            val stroke = 3.5f * strokeDp
+            val strength = edge.value * (if (edge.value < 0.4f) breath else 1f)
+            if (strength <= 0.01f) return@Canvas
+            val stroke = 2f * dp
             val inset = stroke / 2f
             val r = (cornerPx - inset).coerceAtLeast(0f)
-            val rect = Rect(inset, inset, size.width - inset, size.height - inset)
             val cx = size.width / 2f
-
-            // Two halves starting at the bottom center, meeting at the top center
-            fun half(left: Boolean): Path = Path().apply {
-                val x = if (left) rect.left else rect.right
-                val sign = if (left) 1f else -1f
-                moveTo(cx, rect.bottom)
-                lineTo(x + sign * r, rect.bottom)
-                arcTo(
-                    Rect(if (left) x else x - 2 * r, rect.bottom - 2 * r, if (left) x + 2 * r else x, rect.bottom),
-                    90f, if (left) 90f else -90f, false
-                )
-                lineTo(x, rect.top + r)
-                arcTo(
-                    Rect(if (left) x else x - 2 * r, rect.top, if (left) x + 2 * r else x, rect.top + 2 * r),
-                    if (left) 180f else 0f, if (left) 90f else -90f, false
-                )
-                lineTo(cx, rect.top)
-            }
-
+            val cy = size.height / 2f
+            // Strongest at the bottom (where the cable is), fading towards the top
             val shader = SweepGradient(
-                cx, size.height / 2f,
+                cx, cy,
                 intArrayOf(
+                    color.copy(alpha = 0.15f).toArgb(),
                     color.toArgb(),
-                    lerp(color, Color.White, 0.55f).toArgb(),
-                    color.copy(alpha = 0.35f).toArgb(),
-                    lerp(color, Color.Cyan, 0.3f).toArgb(),
+                    lerp(color, Color.White, 0.4f).toArgb(),
                     color.toArgb(),
+                    color.copy(alpha = 0.15f).toArgb(),
                 ),
-                null,
+                floatArrayOf(0f, 0.15f, 0.25f, 0.35f, 1f),
             ).apply {
-                setLocalMatrix(Matrix().apply { setRotate(flow, cx, size.height / 2f) })
+                setLocalMatrix(Matrix().apply { setRotate(flow * 0.15f + 0f, cx, cy) })
             }
-
-            val alpha = visible.value * (if (draw.value < 1f) 1f else breath)
-            for (left in listOf(true, false)) {
-                val full = half(left)
-                val measure = PathMeasure().apply { setPath(full, false) }
-                val segment = Path()
-                measure.getSegment(0f, measure.length * draw.value, segment, true)
-                drawIntoCanvas { canvas ->
-                    val p = glowPaint
-                    p.reset()
-                    p.isAntiAlias = true
-                    p.style = android.graphics.Paint.Style.STROKE
-                    p.strokeCap = android.graphics.Paint.Cap.ROUND
-                    p.shader = shader
-                    // Outer glow
-                    p.alpha = (alpha * 0.55f * 255).toInt()
-                    p.strokeWidth = stroke * 5f
-                    p.maskFilter = BlurMaskFilter(stroke * 4f, BlurMaskFilter.Blur.NORMAL)
-                    canvas.nativeCanvas.drawPath(segment.asAndroidPath(), p)
-                    // Crisp line
-                    p.maskFilter = null
-                    p.alpha = (alpha * 255).toInt()
-                    p.strokeWidth = stroke
-                    canvas.nativeCanvas.drawPath(segment.asAndroidPath(), p)
-                }
+            drawIntoCanvas { canvas ->
+                paint.reset()
+                paint.isAntiAlias = true
+                paint.style = android.graphics.Paint.Style.STROKE
+                paint.shader = shader
+                // soft glow
+                paint.alpha = (strength * 0.5f * 255).toInt()
+                paint.strokeWidth = stroke * 6f
+                paint.maskFilter = BlurMaskFilter(stroke * 6f, BlurMaskFilter.Blur.NORMAL)
+                canvas.nativeCanvas.drawRoundRect(inset, inset, size.width - inset, size.height - inset, r, r, paint)
+                // fine line
+                paint.maskFilter = null
+                paint.alpha = (strength * 0.9f * 255).toInt()
+                paint.strokeWidth = stroke
+                canvas.nativeCanvas.drawRoundRect(inset, inset, size.width - inset, size.height - inset, r, r, paint)
             }
         }
 
-        // Big percentage, only right after plugging in
-        if (hero.value > 0.01f) {
-            Column(
+        if (pill.value > 0.01f) {
+            Box(
                 modifier = Modifier
-                    .align(Alignment.Center)
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 96.dp)
                     .graphicsLayer {
-                        val s = 0.7f + 0.3f * hero.value
+                        translationY = (1f - pill.value) * 24f * dp
+                        alpha = pill.value.coerceIn(0f, 1f)
+                        val s = 0.92f + 0.08f * pill.value
                         scaleX = s
                         scaleY = s
-                        alpha = hero.value.coerceIn(0f, 1f)
-                    },
-                horizontalAlignment = Alignment.CenterHorizontally,
+                    }
+                    .clip(CircleShape)
+                    .background(Color(0xCC1B1B1F))
+                    .padding(horizontal = 18.dp, vertical = 10.dp),
             ) {
-                Text(
-                    "⚡",
-                    fontSize = 40.sp,
-                    color = color,
-                )
-                Text(
-                    "${(info.level * 100).roundToInt()}%",
-                    fontSize = 72.sp,
-                    fontWeight = FontWeight.Black,
-                    color = Color.White,
-                    style = MaterialTheme.typography.displayLarge.copy(
-                        shadow = androidx.compose.ui.graphics.Shadow(
-                            color = color.copy(alpha = 0.8f),
-                            blurRadius = 40f,
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        painterResource(R.drawable.bolt_24px_filled),
+                        contentDescription = null,
+                        tint = color,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        "${(info.level * 100).roundToInt()}%",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Color.White,
+                    )
+                    Spacer(Modifier.width(12.dp))
+                    Box(
+                        Modifier
+                            .width(56.dp)
+                            .height(4.dp)
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.15f))
+                    ) {
+                        Box(
+                            Modifier
+                                .fillMaxHeight()
+                                .fillMaxWidth(info.level.coerceIn(0.03f, 1f))
+                                .clip(CircleShape)
+                                .background(color)
                         )
-                    ),
-                )
+                    }
+                }
             }
         }
     }
