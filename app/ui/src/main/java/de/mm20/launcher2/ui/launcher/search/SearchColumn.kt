@@ -189,8 +189,8 @@ fun SearchColumn(
         drawerVM.allAppKeys = allAppKeys
     }
     LaunchedEffect(drawerGridShown, activeFocus) {
-        drawerVM.canEdit.value = drawerGridShown && activeFocus == null
-        if (!drawerGridShown || activeFocus != null) drawerVM.stopEditing()
+        drawerVM.canEdit.value = drawerGridShown
+        if (!drawerGridShown) drawerVM.stopEditing()
     }
     DisposableEffect(Unit) {
         onDispose {

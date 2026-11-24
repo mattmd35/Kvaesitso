@@ -5,6 +5,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import de.mm20.launcher2.preferences.drawer.AppDrawerLayout
 import de.mm20.launcher2.preferences.drawer.AppDrawerLayoutStore
+import de.mm20.launcher2.preferences.drawer.FocusDrawerLayoutsStore
+import de.mm20.launcher2.mindfullaunch.MindfulLaunch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -17,9 +22,17 @@ import org.koin.core.component.inject
 /**
  * Holds the custom app drawer layout (order + folders) and the rearrange mode state.
  * Activity scoped, so that item popups (which are rendered in an overlay) can access it.
+ *
+ * While a focus mode is on, the layout of that mode is shown and edited instead; a mode that
+ * was never rearranged starts out with the normal layout.
  */
 class AppDrawerVM : ViewModel(), KoinComponent {
     private val store: AppDrawerLayoutStore by inject()
+    private val focusStore: FocusDrawerLayoutsStore by inject()
+    private val mindfulLaunch: MindfulLaunch by inject()
+
+    /** Id of the focus mode whose layout is shown, null for the normal one. */
+    private var focusId: String? = null
 
     private val _layout = MutableStateFlow(AppDrawerLayout())
 
@@ -34,18 +47,30 @@ class AppDrawerVM : ViewModel(), KoinComponent {
      * are ignored in that time, so that the UI doesn't jump back to an older state.
      */
     private var hasUnsavedChanges = false
-    private val writeQueue = Channel<AppDrawerLayout>(Channel.CONFLATED)
+    private val writeQueue = Channel<Pair<String?, AppDrawerLayout>>(Channel.CONFLATED)
 
     init {
+        val activeFocusId = mindfulLaunch.activeFocus.map { it?.mode?.id }.distinctUntilChanged()
         viewModelScope.launch {
-            store.layout.collect {
-                if (!hasUnsavedChanges) _layout.value = it
+            combine(store.layout, focusStore.data, activeFocusId) { normal, focus, id ->
+                Triple(id, normal, focus)
+            }.collect { (id, normal, focus) ->
+                if (id != focusId) {
+                    // Switched modes: drop out of editing, show the other layout right away
+                    focusId = id
+                    hasUnsavedChanges = false
+                    stopEditing()
+                    closeFolder()
+                }
+                if (!hasUnsavedChanges) {
+                    _layout.value = if (id == null) normal else focus.layouts[id] ?: normal
+                }
             }
         }
         viewModelScope.launch {
-            for (layout in writeQueue) {
+            for ((id, layout) in writeQueue) {
                 withContext(NonCancellable) {
-                    store.save(layout)
+                    if (id == null) store.save(layout) else focusStore.save(id, layout)
                 }
                 if (_layout.value == layout) hasUnsavedChanges = false
             }
@@ -55,7 +80,7 @@ class AppDrawerVM : ViewModel(), KoinComponent {
     private fun setLayout(layout: AppDrawerLayout) {
         hasUnsavedChanges = true
         _layout.value = layout
-        writeQueue.trySend(layout)
+        writeQueue.trySend(focusId to layout)
     }
 
     /**
