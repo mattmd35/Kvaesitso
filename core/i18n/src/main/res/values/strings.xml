@@ -1413,6 +1413,8 @@
     <string name="focus_until">until %1$s</string>
     <string name="focus_until_ended">Until I end it</string>
     <string name="focus_allowed_apps">Allowed apps</string>
+    <string name="focus_choose_apps">Choose apps</string>
+    <string name="focus_filter_apps">Filter apps</string>
     <string name="focus_allowed_apps_hint">Only these show up in the drawer and search. Others still open from favorites, but always through the pause screen.</string>
     <string name="focus_schedule">Schedule</string>
     <string name="focus_schedule_enabled">Turn on automatically</string>

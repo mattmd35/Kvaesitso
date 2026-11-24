@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -137,7 +138,7 @@ fun FocusModeSettingsScreen(id: String) {
                     }
                 }
                 Preference(
-                    title = stringResource(R.string.mindful_launch_add_app),
+                    title = stringResource(R.string.focus_choose_apps),
                     icon = R.drawable.add_24px,
                     onClick = { showPicker = true },
                 )
@@ -217,20 +218,17 @@ fun FocusModeSettingsScreen(id: String) {
         expanded = showPicker,
         onDismissRequest = { showPicker = false },
     ) {
-        SearchablePicker(
-            value = null,
-            onValueChanged = { picked ->
-                picked?.let { MindfulLaunchGate.packageOf(it) }?.let { pkg ->
-                    viewModel.update(id) { it.copy(allowedPackages = it.allowedPackages + pkg) }
+        AppChecklist(
+            viewModel = appsVM,
+            selected = mode.allowedPackages,
+            onToggle = { pkg, checked ->
+                viewModel.update(id) {
+                    it.copy(
+                        allowedPackages = if (checked) it.allowedPackages + pkg
+                        else it.allowedPackages - pkg
+                    )
                 }
-                showPicker = false
             },
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                start = 16.dp,
-                end = 16.dp,
-                bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-            ),
         )
     }
 
@@ -385,4 +383,74 @@ internal fun focusModeSummary(context: Context, mode: FocusMode, activeEndsAt: L
     val schedule = mode.schedule
     if (schedule != null && schedule.enabled) parts += scheduleSummary(context, schedule)
     return parts.joinToString(" · ")
+}
+
+/**
+ * All apps with a checkbox each: tap to toggle, the sheet stays open. Allowed apps come first.
+ */
+@Composable
+private fun AppChecklist(
+    viewModel: MindfulLaunchSettingsScreenVM,
+    selected: Set<String>,
+    onToggle: (String, Boolean) -> Unit,
+) {
+    val apps by viewModel.allApps.collectAsStateWithLifecycle(emptyList())
+    var filter by rememberSaveable { mutableStateOf("") }
+    // Order is fixed when the sheet opens, so rows don't jump around while ticking them
+    val initiallySelected = remember { selected }
+    val shown = remember(apps, filter) {
+        val q = filter.trim().lowercase()
+        apps.filter { q.isEmpty() || (it.labelOverride ?: it.label).lowercase().contains(q) }
+            .sortedByDescending { it.componentName.packageName in initiallySelected }
+    }
+    Column(Modifier.fillMaxSize()) {
+        androidx.compose.material3.OutlinedTextField(
+            value = filter,
+            onValueChange = { filter = it },
+            singleLine = true,
+            placeholder = { Text(stringResource(R.string.focus_filter_apps)) },
+            leadingIcon = { Icon(painterResource(R.drawable.search_24px), null) },
+            shape = androidx.compose.foundation.shape.CircleShape,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+        )
+        Text(
+            pluralStringResource(R.plurals.focus_allowed_count, selected.size, selected.size),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp),
+        )
+        androidx.compose.foundation.lazy.LazyColumn(
+            contentPadding = PaddingValues(
+                bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 16.dp
+            ),
+        ) {
+            items(shown.size, key = { shown[it].componentName.packageName }) { i ->
+                val app = shown[i]
+                val pkg = app.componentName.packageName
+                val checked = pkg in selected
+                val iconSize = 36.dp
+                val iconPx = iconSize.toPixels().toInt()
+                val icon by remember(app) { viewModel.getIcon(app, iconPx) }
+                    .collectAsStateWithLifecycle(null)
+                androidx.compose.foundation.layout.Row(
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .toggleable(value = checked, onValueChange = { onToggle(pkg, it) })
+                        .padding(horizontal = 24.dp, vertical = 8.dp),
+                ) {
+                    ShapedLauncherIcon(size = iconSize, icon = { icon })
+                    androidx.compose.foundation.layout.Spacer(Modifier.padding(start = 16.dp))
+                    Text(
+                        app.labelOverride ?: app.label,
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.weight(1f),
+                    )
+                    androidx.compose.material3.Checkbox(checked = checked, onCheckedChange = null)
+                }
+            }
+        }
+    }
 }

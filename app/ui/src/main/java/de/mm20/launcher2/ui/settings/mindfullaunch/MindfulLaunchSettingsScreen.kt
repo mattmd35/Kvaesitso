@@ -56,6 +56,7 @@ import de.mm20.launcher2.ui.ktx.toPixels
 import de.mm20.launcher2.ui.mindfullaunch.MindfulLaunchGate
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.serialization.Serializable
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
@@ -93,6 +94,14 @@ class MindfulLaunchSettingsScreenVM : ViewModel(), KoinComponent {
     fun clearNfcTags() = mindfulLaunch.clearNfcTags()
     fun hasUsageAccess() = mindfulLaunch.hasUsageAccess()
     fun canDrawOverlays() = mindfulLaunch.canDrawOverlays()
+
+    /**
+     * Every launchable app once (by package), sorted by name.
+     */
+    val allApps: Flow<List<Application>> = appRepository.findMany().map { apps ->
+        apps.distinctBy { it.componentName.packageName }
+            .sortedBy { (it.labelOverride ?: it.label).lowercase() }
+    }
 
     fun getApp(packageName: String): Flow<Application?> =
         appRepository.findOne(packageName, Process.myUserHandle())
