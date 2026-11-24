@@ -1329,9 +1329,9 @@
     <string name="mindful_launch_session_notification">Keeping an eye on your screen time</string>
     <string name="mindful_launch_category_unlock">Unlock</string>
     <string name="mindful_launch_unlock_math">Solve a math problem</string>
-    <string name="mindful_launch_unlock_math_summary">Something like 37 × 8 + 54. A wrong answer gets a new problem.</string>
+    <string name="mindful_launch_unlock_math_summary">Something like 7 × 6 + 5, no waiting. A wrong answer gets a new problem.</string>
     <string name="mindful_launch_unlock_typing">Type a sentence</string>
-    <string name="mindful_launch_unlock_typing_summary">Type out \"I really want to open …\" before the app opens</string>
+    <string name="mindful_launch_unlock_typing_summary">Type out \"I really want to open …\" to open without waiting</string>
     <string name="mindful_launch_unlock_math_button">Solve a math problem</string>
     <string name="mindful_launch_unlock_typing_button">Type to confirm</string>
     <string name="mindful_launch_unlock_math_wrong">Wrong. Here\'s a new one.</string>

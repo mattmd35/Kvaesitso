@@ -32,12 +32,12 @@ import kotlin.random.Random
 private data class MathProblem(val text: String, val answer: Int) {
     companion object {
         /**
-         * Something like "37 × 8 + 54": needs a moment of actual thinking.
+         * Something like "7 × 6 + 5": quick, but still a conscious step.
          */
         fun random(): MathProblem {
-            val a = Random.nextInt(12, 40)
+            val a = Random.nextInt(3, 10)
             val b = Random.nextInt(3, 10)
-            val c = Random.nextInt(10, 100)
+            val c = Random.nextInt(1, 10)
             return MathProblem("$a × $b + $c", a * b + c)
         }
     }

@@ -80,8 +80,9 @@ internal enum class NfcGate {
 }
 
 /**
- * The pause before a watched app opens. After a short breathing countdown the app can be opened,
- * or through the enabled unlock challenges (NFC tag, math problem, typing a sentence). "Not now" (or back) returns home.
+ * The pause before a watched app opens. After a short breathing countdown the app can be opened;
+ * the enabled shortcuts (NFC card, math problem, typing a sentence) open it right away.
+ * "Not now" (or back) returns home.
  */
 class MindfulLaunchActivity : BaseActivity() {
     private val mindfulLaunch: MindfulLaunch by inject()
@@ -333,26 +334,24 @@ private fun PauseScreen(
                 Text(stringResource(R.string.mindful_launch_skip))
             }
             Spacer(Modifier.height(8.dp))
-            val anyChallenge = unlockMath || unlockTyping || nfcGate != NfcGate.None
-            if (!anyChallenge) {
-                OutlinedButton(
-                    onClick = onOpen,
-                    enabled = done,
-                    modifier = Modifier.fillMaxWidth(0.7f),
+            // Waiting out the countdown always unlocks "Open"; the card, math and typing
+            // skip the wait and work right away.
+            OutlinedButton(
+                onClick = onOpen,
+                enabled = done,
+                modifier = Modifier.fillMaxWidth(0.7f),
+            ) {
+                AnimatedContent(
+                    targetState = if (done) -1 else remaining,
+                    transitionSpec = { fadeIn() togetherWith fadeOut() },
+                    label = "openLabel",
                 ) {
-                    AnimatedContent(
-                        targetState = if (done) -1 else remaining,
-                        transitionSpec = { fadeIn() togetherWith fadeOut() },
-                        label = "openLabel",
-                    ) {
-                        Text(
-                            if (it < 0) stringResource(R.string.mindful_launch_open, label)
-                            else stringResource(R.string.mindful_launch_wait, it)
-                        )
-                    }
+                    Text(
+                        if (it < 0) stringResource(R.string.mindful_launch_open, label)
+                        else stringResource(R.string.mindful_launch_wait, it)
+                    )
                 }
             }
-            // Math / typing become available after the countdown; the card works any time.
             if (unlockMath || unlockTyping) {
                 when (challenge) {
                     Challenge.Math -> MathChallenge(onSolved = onOpen)
@@ -361,25 +360,17 @@ private fun PauseScreen(
                         if (unlockMath) {
                             OutlinedButton(
                                 onClick = { challenge = Challenge.Math },
-                                enabled = done,
                                 modifier = Modifier.fillMaxWidth(0.7f),
                             ) {
-                                Text(
-                                    if (done) stringResource(R.string.mindful_launch_unlock_math_button)
-                                    else stringResource(R.string.mindful_launch_wait, remaining)
-                                )
+                                Text(stringResource(R.string.mindful_launch_unlock_math_button))
                             }
                         }
                         if (unlockTyping) {
                             OutlinedButton(
                                 onClick = { challenge = Challenge.Typing },
-                                enabled = done,
                                 modifier = Modifier.fillMaxWidth(0.7f),
                             ) {
-                                Text(
-                                    if (done) stringResource(R.string.mindful_launch_unlock_typing_button)
-                                    else stringResource(R.string.mindful_launch_wait, remaining)
-                                )
+                                Text(stringResource(R.string.mindful_launch_unlock_typing_button))
                             }
                         }
                     }
