@@ -20,8 +20,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.drawable.toBitmap
@@ -40,7 +38,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.LaunchedEffect
@@ -53,8 +50,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
 import androidx.core.content.getSystemService
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleRegistry
@@ -218,12 +224,9 @@ object MindfulInterrupter : KoinComponent {
                         },
                         icon = icon,
                         waitSeconds = waitSeconds,
-                        session = context.getString(
-                            R.string.mindful_launch_session,
-                            MindfulText.duration(sessionMillis),
-                            label
-                        ),
-                        today = today?.let {
+                        label = label,
+                        sessionDuration = MindfulText.duration(sessionMillis),
+                        today = today?.takeIf { it >= 60_000 }?.let {
                             context.getString(
                                 R.string.mindful_launch_time_today,
                                 MindfulText.duration(it)
@@ -293,6 +296,10 @@ object MindfulInterrupter : KoinComponent {
     }
 }
 
+/**
+ * The session length is the hero: a big number you can't miss, then the phrase, then the way out.
+ * "Keep going" fills up like a progress bar and only works once it's full.
+ */
 @androidx.compose.runtime.Composable
 private fun InterruptionScreen(
     phrase: String,
@@ -300,7 +307,8 @@ private fun InterruptionScreen(
     onOpenInstead: (String) -> Unit,
     icon: ImageBitmap?,
     waitSeconds: Int,
-    session: String,
+    label: String,
+    sessionDuration: String,
     today: String?,
     onClose: () -> Unit,
     onKeepGoing: () -> Unit,
@@ -311,85 +319,125 @@ private fun InterruptionScreen(
     }
     val done = progress.value >= 1f
     val remaining = ceil((1f - progress.value) * waitSeconds).toInt()
-    val breath by rememberInfiniteTransition(label = "breath").animateFloat(
-        initialValue = 0.85f,
-        targetValue = 1.15f,
-        animationSpec = infiniteRepeatable(tween(4000, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-        label = "breathScale",
+    // The number slowly pulses, like a heartbeat you'd rather not ignore
+    val pulse by rememberInfiniteTransition(label = "pulse").animateFloat(
+        initialValue = 1f,
+        targetValue = 0.6f,
+        animationSpec = infiniteRepeatable(tween(2000, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "pulseAlpha",
     )
+    val colors = MaterialTheme.colorScheme
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+            .background(
+                Brush.verticalGradient(
+                    0f to colors.surfaceContainerLowest,
+                    0.55f to colors.surfaceContainerLowest,
+                    1f to colors.errorContainer,
+                )
+            )
             // Swallow touches so the app underneath can't be used while this is up
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
             .safeDrawingPadding()
-            .padding(24.dp),
-        contentAlignment = Alignment.Center,
+            .padding(horizontal = 24.dp, vertical = 16.dp),
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-        ) {
-            Box(contentAlignment = Alignment.Center, modifier = Modifier.size(220.dp)) {
-                Box(
-                    modifier = Modifier
-                        .size(180.dp)
-                        .scale(breath)
-                        .background(MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f), CircleShape)
-                )
-                CircularProgressIndicator(
-                    progress = { progress.value },
-                    modifier = Modifier.size(200.dp),
-                    strokeWidth = 3.dp,
-                    trackColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    gapSize = 0.dp,
-                )
+        Column(modifier = Modifier.fillMaxSize()) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 if (icon != null) {
-                    Image(bitmap = icon, contentDescription = null, modifier = Modifier.size(96.dp))
+                    Image(bitmap = icon, contentDescription = null, modifier = Modifier.size(36.dp))
+                    Spacer(Modifier.width(12.dp))
+                }
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = colors.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                if (today != null) {
+                    Surface(shape = CircleShape, color = colors.surfaceContainerHigh) {
+                        Text(
+                            text = today,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = colors.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        )
+                    }
                 }
             }
-            Spacer(Modifier.height(32.dp))
+
+            Spacer(Modifier.weight(1f))
+
+            Text(
+                text = sessionDuration,
+                style = MaterialTheme.typography.displayLarge.copy(
+                    fontSize = 88.sp,
+                    lineHeight = 92.sp,
+                    fontWeight = FontWeight.Black,
+                ),
+                color = colors.error,
+                modifier = Modifier.alpha(pulse),
+            )
+            Text(
+                text = stringResource(R.string.mindful_launch_session_hero, label),
+                style = MaterialTheme.typography.titleLarge,
+                color = colors.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(28.dp))
             Text(
                 text = phrase,
-                style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Center,
+                style = MaterialTheme.typography.headlineSmall,
+                color = colors.onSurface,
             )
-            Spacer(Modifier.height(12.dp))
-            Text(
-                text = session,
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
-            if (today != null) {
-                Text(
-                    text = today,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                )
-            }
+
+            Spacer(Modifier.weight(1f))
+
             if (instead != null) {
-                Spacer(Modifier.height(24.dp))
-                InsteadSection(instead, onOpenApp = onOpenInstead)
-                Spacer(Modifier.height(24.dp))
-            } else {
-                Spacer(Modifier.height(48.dp))
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    InsteadSection(instead, onOpenApp = onOpenInstead)
+                }
+                Spacer(Modifier.height(20.dp))
             }
-            Button(onClick = onClose, modifier = Modifier.fillMaxWidth(0.7f)) {
-                Text(stringResource(R.string.mindful_launch_close_app))
-            }
-            Spacer(Modifier.height(8.dp))
-            OutlinedButton(
-                onClick = onKeepGoing,
-                enabled = done,
-                modifier = Modifier.fillMaxWidth(0.7f),
+            Button(
+                onClick = onClose,
+                shape = MaterialTheme.shapes.extraLarge,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = colors.error,
+                    contentColor = colors.onError,
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(64.dp),
             ) {
                 Text(
-                    if (done) stringResource(R.string.mindful_launch_keep_going)
-                    else stringResource(R.string.mindful_launch_keep_going_wait, remaining)
+                    stringResource(R.string.mindful_launch_close_app),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+            }
+            Spacer(Modifier.height(10.dp))
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp)
+                    .clip(MaterialTheme.shapes.extraLarge)
+                    .background(colors.surfaceContainerHigh)
+                    .clickable(enabled = done, onClick = onKeepGoing),
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(
+                    Modifier
+                        .align(Alignment.CenterStart)
+                        .fillMaxHeight()
+                        .fillMaxWidth(progress.value)
+                        .background(colors.surfaceContainerHighest)
+                )
+                Text(
+                    text = if (done) stringResource(R.string.mindful_launch_keep_going)
+                    else stringResource(R.string.mindful_launch_keep_going_wait, remaining),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (done) colors.onSurface else colors.onSurfaceVariant.copy(alpha = 0.7f),
                 )
             }
         }

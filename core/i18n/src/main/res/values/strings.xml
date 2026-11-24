@@ -1273,7 +1273,7 @@
     <string name="mindful_launch_nfc_turn_on">Turn on NFC</string>
     <string name="mindful_launch_nfc_scan_to_open">Scan your tag to open %1$s</string>
     <string name="mindful_launch_nfc_wrong_tag">That\'s not your tag</string>
-    <string name="mindful_launch_session">%1$s on %2$s so far</string>
+    <string name="mindful_launch_session_hero">on %1$s, this session</string>
     <string name="mindful_launch_close_app">Close it</string>
     <string name="mindful_launch_keep_going">Keep going</string>
     <string name="mindful_launch_keep_going_wait">Keep going (%1$d)</string>
@@ -1364,5 +1364,39 @@
         <item>Put on an album and just listen</item>
         <item>Call someone instead of scrolling</item>
         <item>Go to bed, seriously</item>
+        <item>Do 20 squats</item>
+        <item>Hold a plank for 30 seconds</item>
+        <item>Refill your water bottle</item>
+        <item>Open the window and get some fresh air</item>
+        <item>Make your bed</item>
+        <item>Take out the trash</item>
+        <item>Water your plants</item>
+        <item>Wipe down your desk</item>
+        <item>Sort one drawer</item>
+        <item>Put your phone in another room for 15 minutes</item>
+        <item>Write three things you\'re grateful for</item>
+        <item>Plan tomorrow in three bullet points</item>
+        <item>Write one sentence in a journal</item>
+        <item>Learn five words in another language</item>
+        <item>Do one small task you\'ve been putting off</item>
+        <item>Reply to that one message you\'ve been avoiding</item>
+        <item>Practice an instrument for 10 minutes</item>
+        <item>Draw something, badly is fine</item>
+        <item>Cook something simple</item>
+        <item>Eat a piece of fruit</item>
+        <item>Brush your teeth</item>
+        <item>Take a quick shower</item>
+        <item>Close your eyes for one minute</item>
+        <item>Roll your shoulders and fix your posture</item>
+        <item>Go up and down the stairs twice</item>
+        <item>Dance to one song</item>
+        <item>Hug someone</item>
+        <item>Ask someone nearby how their day is going</item>
+        <item>Read one article you saved for later</item>
+        <item>Look at photos from a good day</item>
+        <item>Go to sleep 30 minutes earlier</item>
+        <item>Check what\'s due this week</item>
+        <item>Study for 15 minutes</item>
+        <item>Do one Pomodoro of real work</item>
     </string-array>
 </resources>
