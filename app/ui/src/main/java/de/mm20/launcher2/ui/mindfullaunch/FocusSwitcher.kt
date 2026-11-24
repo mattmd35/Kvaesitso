@@ -61,6 +61,7 @@ import androidx.compose.ui.unit.dp
 import de.mm20.launcher2.mindfullaunch.ActiveFocus
 import de.mm20.launcher2.mindfullaunch.FocusMode
 import de.mm20.launcher2.ui.R
+import de.mm20.launcher2.ui.theme.transparency.transparency
 import kotlinx.coroutines.delay
 import java.util.Date
 import kotlin.math.abs
@@ -160,7 +161,8 @@ private fun ModePill(mode: FocusMode, onClick: () -> Unit) {
         modifier = Modifier
             .height(40.dp)
             .clip(CircleShape)
-            .background(colors.surfaceContainerHigh)
+            // Same see-through surface as the launcher cards
+            .background(colors.surface.copy(alpha = MaterialTheme.transparency.surface.coerceIn(0f, 1f)))
             .clickable(onClick = onClick)
             .padding(start = 4.dp, end = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -188,6 +190,9 @@ private fun rememberNow(): Long {
     return now
 }
 
+/**
+ * The active mode, in the same card style as the app grid below it.
+ */
 @Composable
 private fun ActiveFocusCard(
     focus: ActiveFocus,
@@ -203,89 +208,75 @@ private fun ActiveFocusCard(
         ((now - start).toFloat() / (end - start)).coerceIn(0f, 1f)
     } else null
     val progress by animateFloatAsState(progressTarget ?: 0f, tween(600), label = "progress")
+    val context = LocalContext.current
 
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(28.dp))
-            .background(colors.surfaceContainerHigh)
-            .border(1.dp, accent.copy(alpha = 0.35f), RoundedCornerShape(28.dp))
-            .clickable(onClick = onSwitch)
-            .padding(16.dp),
+    de.mm20.launcher2.ui.component.LauncherCard(
+        modifier = Modifier.fillMaxWidth(),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            ModeAvatar(focus.mode, 44.dp)
-            Spacer(Modifier.width(14.dp))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    stringResource(R.string.focus_card_label),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = accent,
-                )
-                Text(
-                    focus.mode.name,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = colors.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            Column(horizontalAlignment = Alignment.End) {
-                Text(
-                    timeLeftText(end, now),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = colors.onSurface,
-                )
-                Text(
-                    pluralStringResource(
-                        R.plurals.focus_allowed_count,
-                        focus.mode.allowedPackages.size,
-                        focus.mode.allowedPackages.size,
-                    ),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = colors.onSurfaceVariant,
-                )
-            }
-        }
-        if (progressTarget != null) {
-            Spacer(Modifier.height(14.dp))
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .height(6.dp)
-                    .clip(CircleShape)
-                    .background(accent.copy(alpha = 0.18f))
+        Column(Modifier.clickable(onClick = onSwitch)) {
+            Row(
+                modifier = Modifier.padding(start = 12.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                // Shrinks as time runs out
+                ModeAvatar(focus.mode, 40.dp)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        focus.mode.name,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = colors.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        buildString {
+                            append(timeLeftText(end, now))
+                            if (end != null) {
+                                append(" · ")
+                                append(DateFormat.getTimeFormat(context).format(Date(end)))
+                            }
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.onSurfaceVariant,
+                        maxLines = 1,
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .height(36.dp)
+                        .clip(CircleShape)
+                        .background(colors.surfaceContainerHighest)
+                        .clickable(onClick = onEnd)
+                        .padding(horizontal = 16.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        stringResource(R.string.focus_end),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = colors.onSurface,
+                    )
+                }
+            }
+            if (progressTarget != null) {
+                // Time left, shrinking along the bottom edge
                 Box(
                     Modifier
-                        .fillMaxHeight()
-                        .fillMaxWidth((1f - progress).coerceIn(0.02f, 1f))
+                        .padding(horizontal = 16.dp)
+                        .padding(bottom = 10.dp)
+                        .fillMaxWidth()
+                        .height(3.dp)
                         .clip(CircleShape)
-                        .background(accent)
-                )
+                        .background(colors.onSurface.copy(alpha = 0.08f))
+                ) {
+                    Box(
+                        Modifier
+                            .fillMaxHeight()
+                            .fillMaxWidth((1f - progress).coerceIn(0.02f, 1f))
+                            .clip(CircleShape)
+                            .background(accent)
+                    )
+                }
             }
-        }
-        Spacer(Modifier.height(10.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.End,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (end != null) {
-                Text(
-                    stringResource(R.string.focus_until, DateFormat.getTimeFormat(LocalContext.current).format(Date(end))),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = colors.onSurfaceVariant,
-                    modifier = Modifier.weight(1f),
-                )
-            } else {
-                Spacer(Modifier.weight(1f))
-            }
-            TextButton(onClick = onSwitch) { Text(stringResource(R.string.focus_switch)) }
-            Spacer(Modifier.width(4.dp))
-            FilledTonalButton(onClick = onEnd) { Text(stringResource(R.string.focus_end)) }
         }
     }
 }
