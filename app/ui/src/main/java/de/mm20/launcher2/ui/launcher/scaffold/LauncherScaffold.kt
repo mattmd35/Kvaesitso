@@ -123,6 +123,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.coroutineScope
 import kotlin.math.absoluteValue
 import kotlin.math.pow
 import kotlin.math.roundToInt
@@ -640,6 +641,51 @@ internal class LauncherScaffoldState(
         }
 
         if (!isSettledOnSecondaryPage) currentGesture = null
+    }
+
+    /**
+     * Horizontal drag while a vertically opened page (e.g. widgets on swipe down) is open: lets
+     * the user hop straight to the left / right page instead of going home first.
+     */
+    var hopOffset by mutableFloatStateOf(0f)
+        private set
+
+    val canHop by derivedStateOf {
+        !isLocked && isSettledOnSecondaryPage &&
+                currentGesture?.orientation == Orientation.Vertical &&
+                (config.swipeLeft != null || config.swipeRight != null)
+    }
+
+    private fun hopTarget(offset: Float, velocity: Float = 0f): Gesture? {
+        val threshold = size.width * 0.2f
+        return when {
+            (offset < -threshold || velocity < -velocityThreshold) && offset <= 0f -> Gesture.SwipeLeft
+            (offset > threshold || velocity > velocityThreshold) && offset >= 0f -> Gesture.SwipeRight
+            else -> null
+        }?.takeIf { config[it] != null }
+    }
+
+    fun onHopDrag(delta: Float) {
+        if (!canHop) return
+        val before = hopTarget(hopOffset)
+        hopOffset += delta
+        if (before != hopTarget(hopOffset)) onHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+    }
+
+    suspend fun onHopStopped(velocity: Float) {
+        val target = if (canHop) hopTarget(hopOffset, velocity) else null
+        val from = hopOffset
+        coroutineScope {
+            launch {
+                androidx.compose.animation.core.animate(from, 0f, animationSpec = spring()) { v, _ ->
+                    hopOffset = v
+                }
+            }
+            if (target != null) {
+                navigateBack(fast = true)
+                navigateToPage(target)
+            }
+        }
     }
 
     suspend fun onDoubleTap() {
@@ -1265,6 +1311,23 @@ internal fun LauncherScaffold(
                         }
                     },
                 )
+                // Page hop: horizontal swipe on a page that was opened vertically
+                .draggable(
+                    state = rememberDraggableState {
+                        state.onHopDrag(it)
+                    },
+                    orientation = Orientation.Horizontal,
+                    enabled = draggableOrientation == Orientation.Vertical && state.canHop,
+                    onDragStopped = { velocity ->
+                        scope.launch {
+                            state.onHopStopped(velocity)
+                        }
+                    },
+                )
+                .graphicsLayer {
+                    // Follows the finger a little while hopping
+                    translationX = state.hopOffset * 0.25f
+                }
                 .draggable(
                     state = rememberDraggableState {
                         state.onDrag(Offset(it, 0f))
