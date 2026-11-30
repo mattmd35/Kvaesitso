@@ -358,6 +358,16 @@ fun AppItem(
                                     )
                                     IconButton(
                                         onClick = {
+                                            viewModel.hideChild(shortcut)
+                                        }
+                                    ) {
+                                        Icon(
+                                            painterResource(R.drawable.visibility_off_24px),
+                                            stringResource(R.string.menu_hide_shortcut),
+                                        )
+                                    }
+                                    IconButton(
+                                        onClick = {
                                             if (isPinned) {
                                                 viewModel.unpinChild(shortcut)
                                             } else {

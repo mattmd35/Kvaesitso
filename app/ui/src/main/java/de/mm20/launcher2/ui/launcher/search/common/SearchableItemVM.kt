@@ -27,6 +27,8 @@ import de.mm20.launcher2.search.File
 import de.mm20.launcher2.search.SavableSearchable
 import de.mm20.launcher2.search.UpdatableSearchable
 import de.mm20.launcher2.search.UpdateResult
+import de.mm20.launcher2.searchable.SavableSearchableRepository
+import de.mm20.launcher2.searchable.VisibilityLevel
 import de.mm20.launcher2.services.favorites.FavoritesService
 import de.mm20.launcher2.services.tags.TagsService
 import de.mm20.launcher2.ui.R
@@ -55,6 +57,7 @@ class SearchableItemVM : ListItemViewModel(), KoinComponent {
     private val notificationRepository: NotificationRepository by inject()
     private val appRepository: AppRepository by inject()
     private val appShortcutRepository: AppShortcutRepository by inject()
+    private val searchableRepository: SavableSearchableRepository by inject()
     private val permissionsManager: PermissionsManager by inject()
     private val locationSearchSettings: LocationSearchSettings by inject()
     private val contactSearchSettings: ContactSearchSettings by inject()
@@ -108,7 +111,17 @@ class SearchableItemVM : ListItemViewModel(), KoinComponent {
                     user = it.user,
                     manifest = true,
                     dynamic = true,
+                    limit = 10,
                 )
+                .combine(
+                    searchableRepository.getKeys(
+                        minVisibility = VisibilityLevel.Hidden,
+                        maxVisibility = VisibilityLevel.Hidden,
+                    )
+                ) { shortcuts, hiddenKeys ->
+                    val hidden = hiddenKeys.toSet()
+                    shortcuts.filter { it.key !in hidden }.take(5)
+                }
 
             is AppShortcut -> {
                 val packageName = it.componentName?.packageName ?: return@flatMapLatest flowOf(
@@ -170,6 +183,10 @@ class SearchableItemVM : ListItemViewModel(), KoinComponent {
 
     fun unpinChild(child: SavableSearchable) {
         favoritesService.unpinItem(child)
+    }
+
+    fun hideChild(child: SavableSearchable) {
+        favoritesService.setVisibility(child, VisibilityLevel.Hidden)
     }
 
     fun launchChild(context: Context, child: SavableSearchable) {
