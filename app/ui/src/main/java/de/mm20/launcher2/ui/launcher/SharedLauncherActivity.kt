@@ -424,12 +424,6 @@ abstract class SharedLauncherActivity(
                                     }
                             )
 
-                            if (chargingAnimation == true) {
-                                de.mm20.launcher2.ui.component.ChargingOverlay(
-                                    modifier = Modifier.fillMaxSize()
-                                )
-                            }
-
                             SnackbarHost(
                                 snackbarHostState,
                                 modifier = Modifier
