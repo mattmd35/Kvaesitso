@@ -49,6 +49,17 @@ class AppDrawerVM : ViewModel(), KoinComponent {
     private var hasUnsavedChanges = false
     private val writeQueue = Channel<Pair<String?, AppDrawerLayout>>(Channel.CONFLATED)
 
+    /**
+     * Old to new keys of apps whose key has changed, see [legacyDrawerKey]. Migrated layouts are
+     * only written to the store with the next edit.
+     */
+    var renamedKeys: Map<String, String> = emptyMap()
+        set(value) {
+            if (field == value) return
+            field = value
+            _layout.value = _layout.value.migrateKeys(value)
+        }
+
     init {
         val activeFocusId = mindfulLaunch.activeFocus.map { it?.mode?.id }.distinctUntilChanged()
         viewModelScope.launch {
@@ -63,7 +74,8 @@ class AppDrawerVM : ViewModel(), KoinComponent {
                     closeFolder()
                 }
                 if (!hasUnsavedChanges) {
-                    _layout.value = if (id == null) normal else focus.layouts[id] ?: normal
+                    val stored = if (id == null) normal else focus.layouts[id] ?: normal
+                    _layout.value = stored.migrateKeys(renamedKeys)
                 }
             }
         }

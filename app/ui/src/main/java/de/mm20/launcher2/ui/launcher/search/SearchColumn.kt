@@ -59,6 +59,7 @@ import de.mm20.launcher2.ui.launcher.search.apps.drawer.DrawerFolderTile
 import de.mm20.launcher2.ui.launcher.search.apps.drawer.DrawerItem
 import de.mm20.launcher2.ui.launcher.search.apps.drawer.FolderOverlay
 import de.mm20.launcher2.ui.launcher.search.apps.drawer.buildDrawerItems
+import de.mm20.launcher2.ui.launcher.search.apps.drawer.legacyDrawerKey
 import de.mm20.launcher2.ui.launcher.search.apps.drawer.drawerDragGestures
 import de.mm20.launcher2.ui.launcher.search.apps.drawer.rememberDrawerDragState
 import de.mm20.launcher2.ui.launcher.search.common.grid.GridItem
@@ -190,8 +191,16 @@ fun SearchColumn(
     val allAppKeys by remember {
         derivedStateOf { (apps + workApps + privateApps).map { it.key } }
     }
+    val renamedAppKeys by remember {
+        derivedStateOf {
+            (apps + workApps + privateApps)
+                .associate { it.legacyDrawerKey to it.key }
+                .filter { (old, new) -> old != new }
+        }
+    }
     SideEffect {
         drawerVM.allAppKeys = allAppKeys
+        drawerVM.renamedKeys = renamedAppKeys
     }
     LaunchedEffect(drawerGridShown, activeFocus) {
         drawerVM.canEdit.value = drawerGridShown

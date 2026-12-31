@@ -26,6 +26,19 @@ sealed interface DrawerItem {
 }
 
 /**
+ * The key this app had before activity aliases were identified by their target activity
+ * (Kvaesitso < 1.42). Same as [Application.key] for apps that don't use an alias.
+ */
+val Application.legacyDrawerKey: String
+    get() {
+        val prefix = "${key.substringBefore("://")}://${componentName.packageName}:"
+        if (!key.startsWith(prefix)) return key
+        // activity, or activity:userSerialNumber for other profiles
+        val userSuffix = key.removePrefix(prefix).substringAfter(':', "")
+        return prefix + componentName.className + if (userSuffix.isEmpty()) "" else ":$userSuffix"
+    }
+
+/**
  * Arrange [apps] (in their default order) according to [layout].
  * Entries that reference apps that are not in [apps] (uninstalled, hidden, other profile) are
  * skipped; folders without any app in [apps] are not shown. Apps that are not referenced by the

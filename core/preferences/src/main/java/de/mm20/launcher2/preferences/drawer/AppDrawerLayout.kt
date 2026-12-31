@@ -26,6 +26,31 @@ data class AppDrawerLayout(
                 }
             }
         }
+
+    /**
+     * Rewrite app keys that have changed, [renamedKeys] maps old to new keys.
+     *
+     * If an app is referenced by both keys, the position of the old key wins: layouts that were
+     * restored from a newer version and then rearranged in an older one contain both, and only
+     * the old key was visible and editable there.
+     */
+    fun migrateKeys(renamedKeys: Map<String, String>): AppDrawerLayout {
+        val referenced = referencedAppKeys
+        val renamed = renamedKeys.filter { (old, new) -> old != new && old in referenced }
+        if (renamed.isEmpty()) return this
+        val superseded = renamed.values.toSet()
+        val used = HashSet<String>()
+        fun migrate(key: String): String? {
+            val new = renamed[key] ?: key.takeIf { it !in superseded } ?: return null
+            return new.takeIf { used.add(it) }
+        }
+        return copy(entries = entries.mapNotNull { entry ->
+            when (entry) {
+                is AppDrawerEntry.App -> migrate(entry.key)?.let { AppDrawerEntry.App(it) }
+                is AppDrawerEntry.Folder -> entry.copy(apps = entry.apps.mapNotNull { migrate(it) })
+            }
+        })
+    }
 }
 
 @Serializable
