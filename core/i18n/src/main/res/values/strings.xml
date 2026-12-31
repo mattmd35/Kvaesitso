@@ -231,6 +231,18 @@
     <string name="widget_name_music">Media</string>
     <string name="widget_name_apps">Apps</string>
     <string name="widget_name_notes">Note</string>
+    <string name="widget_name_ir_remote">IR remote</string>
+    <string name="widget_name_weekly_recap">Weekly recap</string>
+    <string name="ir_remote_no_emitter">This device doesn\'t have an infrared blaster.</string>
+    <string name="ir_remote_layout">Remote</string>
+    <string name="ir_remote_layout_24">24 keys (RGB LED strip)</string>
+    <string name="ir_remote_layout_44">44 keys (RGB LED strip)</string>
+    <string name="ir_remote_layout_summary">Pick the layout that matches the remote that came with your LEDs. Hold a button to repeat it.</string>
+    <string name="ir_remote_on">On</string>
+    <string name="ir_remote_off">Off</string>
+    <string name="ir_remote_play_pause">Play / pause</string>
+    <string name="ir_remote_brighter">Brighter</string>
+    <string name="ir_remote_dimmer">Dimmer</string>
     <string name="widget_name_unknown">Unknown</string>
     <string name="widget_add_widget">Add widget</string>
     <string name="widget_removed">Widget removed</string>
@@ -1131,4 +1143,354 @@
     <string name="typo_preview_medium2">Preview</string>
     <string name="typo_preview_long">The quick brown fox\njumps over 1234790</string>
     <string name="preference_category_donate">Support the development</string>
+    <!-- App drawer: custom order and folders -->
+    <string name="app_drawer_rearrange">Rearrange apps</string>
+    <string name="app_drawer_rearrange_hint">Drag apps to move them. Drop an app onto another app to create a folder.</string>
+    <string name="app_drawer_reset">Reset</string>
+    <string name="app_drawer_reset_title">Reset app drawer?</string>
+    <string name="app_drawer_reset_message">All folders will be removed and apps will be sorted alphabetically again.</string>
+    <string name="app_drawer_folder_default_name">Folder</string>
+    <string name="app_drawer_folder_name">Folder name</string>
+    <string name="app_drawer_folder_rename">Rename folder</string>
+    <string name="app_drawer_folder_ungroup">Ungroup</string>
+    <string name="app_drawer_folder_remove_app">Remove from folder</string>
+    <string name="app_drawer_folder_arrange_hint">Drag to reorder. Tap ✕ to move an app out of the folder.</string>
+    <string name="preference_favorites_in_drawer">Show in app drawer</string>
+    <string name="preference_favorites_in_drawer_summary">Show favorites and tags above the app list. Edit them from the ⋮ menu in the search bar.</string>
+    <!-- Night screen -->
+    <string name="night_screen">Night screen</string>
+    <string name="night_screen_summary">Dim the screen and filter blue light, on a schedule or manually</string>
+    <string name="night_screen_on">Night screen</string>
+    <string name="night_screen_permission">Permission required</string>
+    <string name="night_screen_permission_summary">Allow Kvaesitso to display over other apps so it can dim the whole screen</string>
+    <string name="night_screen_category_look">Look</string>
+    <string name="night_screen_dim">Dimming</string>
+    <string name="night_screen_warmth">Warmth (blue light filter)</string>
+    <string name="night_screen_category_schedule">Schedule</string>
+    <string name="night_screen_schedule">Turn on automatically</string>
+    <string name="night_screen_schedule_summary">Switching manually lasts until the next scheduled change</string>
+    <string name="night_screen_start">From</string>
+    <string name="night_screen_end">Until</string>
+    <string name="night_screen_add_tile">Add to quick settings</string>
+    <string name="night_screen_add_tile_summary">Toggle night screen from the notification shade</string>
+    <string name="night_screen_note">Without the accessibility service, Android limits how dark the overlay can get and draws the status bar and notification shade above it. Combine with low system brightness for the darkest screen.</string>
+    <string name="night_screen_accessibility_label">Kvaesitso night screen</string>
+    <string name="night_screen_accessibility_summary">Lets night screen also dim the status bar, notifications and quick settings</string>
+    <string name="night_screen_accessibility_description">Used only to draw the night screen dimming layer above the status bar, notification shade and quick settings, and to allow a darker screen. It does not read or change anything on your screen.</string>
+    <string name="night_screen_accessibility">Dim everything</string>
+    <string name="night_screen_accessibility_off">Also dim the status bar, notifications and quick settings, and allow a darker screen. Tap to enable the accessibility service.</string>
+    <string name="night_screen_accessibility_on">Enabled: the whole screen including notifications is dimmed</string>
+    <string name="night_screen_accessibility_restricted">If Android says the setting is restricted: open App info for Kvaesitso, tap ⋮ and choose \"Allow restricted settings\", then try again.</string>
+    <string name="night_screen_turn_on">Turn on night screen</string>
+    <string name="night_screen_turn_off">Turn off night screen</string>
+    <!-- Wallpaper carousel -->
+    <string name="preference_screen_wallpaper_carousel">Wallpaper carousel</string>
+    <string name="preference_screen_wallpaper_carousel_summary">Switch between your own wallpapers automatically</string>
+    <string name="wallpaper_carousel_enable">Change wallpaper automatically</string>
+    <string name="wallpaper_carousel_interval">Change every</string>
+    <string name="wallpaper_carousel_schedule">When to change</string>
+    <string name="wallpaper_carousel_schedule_interval">Repeatedly, at an interval</string>
+    <string name="wallpaper_carousel_schedule_times">At set times of day</string>
+    <string name="wallpaper_carousel_times">Times</string>
+    <string name="wallpaper_carousel_add_time">Add time</string>
+    <string name="wallpaper_carousel_interval_15m">15 minutes</string>
+    <string name="wallpaper_carousel_interval_30m">30 minutes</string>
+    <string name="wallpaper_carousel_interval_1h">Hour</string>
+    <string name="wallpaper_carousel_interval_3h">3 hours</string>
+    <string name="wallpaper_carousel_interval_6h">6 hours</string>
+    <string name="wallpaper_carousel_interval_12h">12 hours</string>
+    <string name="wallpaper_carousel_interval_1d">Day</string>
+    <string name="wallpaper_carousel_target">Apply to</string>
+    <string name="wallpaper_carousel_target_both">Home and lock screen</string>
+    <string name="wallpaper_carousel_target_home">Home screen</string>
+    <string name="wallpaper_carousel_target_lock">Lock screen</string>
+    <string name="wallpaper_carousel_shuffle">Shuffle</string>
+    <string name="wallpaper_carousel_shuffle_summary">Pick the next wallpaper at random</string>
+    <string name="wallpaper_carousel_backup">Include images in backups</string>
+    <string name="wallpaper_carousel_backup_summary">Makes backups larger</string>
+    <string name="wallpaper_carousel_next">Next wallpaper now</string>
+    <string name="wallpaper_carousel_add">Add</string>
+    <string name="wallpaper_carousel_share_label">Add to wallpaper carousel</string>
+    <string name="wallpaper_carousel_share_adding">Adding to wallpaper carousel…</string>
+    <string name="wallpaper_carousel_share_failed">Couldn\'t add the image</string>
+    <plurals name="wallpaper_carousel_share_added">
+        <item quantity="one">Added %1$d wallpaper to the carousel</item>
+        <item quantity="other">Added %1$d wallpapers to the carousel</item>
+    </plurals>
+    <string name="wallpaper_carousel_remove">Remove</string>
+    <string name="wallpaper_carousel_empty">Add some images to get started. Tap an image to set it as wallpaper right away.</string>
+    <plurals name="wallpaper_carousel_count">
+        <item quantity="one">%1$d wallpaper</item>
+        <item quantity="other">%1$d wallpapers</item>
+    </plurals>
+    <string name="mindful_launch">Mindful launch</string>
+    <string name="mindful_launch_summary">Pause for a moment before opening attention-grabbing apps</string>
+    <string name="mindful_launch_enabled">Pause before watched apps</string>
+    <string name="mindful_launch_delay">Pause length</string>
+    <string name="mindful_launch_delay_value">%1$d s</string>
+    <string name="mindful_launch_category_apps">Watched apps</string>
+    <string name="mindful_launch_add_app">Add app</string>
+    <string name="mindful_launch_no_apps">No apps yet. Add one here, or long-press an app and pick "Pause before opening".</string>
+    <string name="mindful_launch_app_stats">Today: opened %1$d, skipped %2$d</string>
+    <string name="mindful_launch_breathe">Take a breath</string>
+    <string name="mindful_launch_question">Do you really want to open %1$s right now?</string>
+    <string name="mindful_launch_first_today">First time today</string>
+    <plurals name="mindful_launch_opens_today">
+        <item quantity="one">Already opened once today</item>
+        <item quantity="other">Already opened %1$d times today</item>
+    </plurals>
+    <string name="mindful_launch_skip">Not now</string>
+    <string name="mindful_launch_open">Open %1$s</string>
+    <string name="mindful_launch_wait">Wait %1$d…</string>
+    <string name="menu_mindful_launch_add">Pause before opening</string>
+    <string name="menu_mindful_launch_remove">Stop pausing before opening</string>
+    <string name="mindful_launch_time_today">%1$s today</string>
+    <string name="mindful_launch_category_interruptions">Interruptions</string>
+    <string name="mindful_launch_interruptions">Interrupt me while I\'m in them</string>
+    <string name="mindful_launch_interruptions_summary">Pops up a reminder every few minutes while a watched app stays open</string>
+    <string name="mindful_launch_interval">Every</string>
+    <string name="mindful_launch_interval_value">%1$d min</string>
+    <string name="mindful_launch_usage_permission">Allow usage access</string>
+    <string name="mindful_launch_usage_permission_summary">Needed to notice when a watched app is open and to show screen time</string>
+    <string name="mindful_launch_overlay_permission">Allow display over other apps</string>
+    <string name="mindful_launch_overlay_permission_summary">Needed to show the reminder on top of the app</string>
+    <string name="mindful_launch_category_tone">Tone</string>
+    <string name="mindful_launch_spicy">Spicy language</string>
+    <string name="mindful_launch_spicy_summary">Swear at me a little. Gentle phrases when off</string>
+    <string name="mindful_launch_category_nfc">NFC unlock</string>
+    <string name="mindful_launch_nfc">Scan a card or tag</string>
+    <string name="mindful_launch_nfc_summary">Open by scanning a registered card or tag. Keep it in another room.</string>
+    <string name="mindful_launch_nfc_register">Register a tag</string>
+    <plurals name="mindful_launch_nfc_registered">
+        <item quantity="one">%1$d tag registered</item>
+        <item quantity="other">%1$d tags registered</item>
+    </plurals>
+    <string name="mindful_launch_nfc_none">No tag registered yet</string>
+    <string name="mindful_launch_nfc_clear">Forget all tags</string>
+    <string name="mindful_launch_nfc_scan_now">Hold a card or tag against the back of the phone…</string>
+    <string name="mindful_launch_nfc_added">Tag registered</string>
+    <string name="mindful_launch_nfc_unavailable">This phone has no NFC</string>
+    <string name="mindful_launch_nfc_off">NFC is off</string>
+    <string name="mindful_launch_nfc_turn_on">Turn on NFC</string>
+    <string name="mindful_launch_nfc_scan_to_open">Scan your tag to open %1$s</string>
+    <string name="mindful_launch_nfc_wrong_tag">That\'s not your tag</string>
+    <string name="mindful_launch_session_hero">on %1$s, this session</string>
+    <string name="mindful_launch_close_app">Close it</string>
+    <string name="mindful_launch_keep_going">Keep going</string>
+    <string name="mindful_launch_keep_going_wait">Keep going (%1$d)</string>
+    <string-array name="mindful_phrases">
+        <item>Are you sure you want to do this?</item>
+        <item>Is this what you came here for?</item>
+        <item>What were you about to do before this?</item>
+        <item>You can always come back later.</item>
+        <item>Will this make you feel better, or worse?</item>
+        <item>Take a breath first.</item>
+        <item>Is this the best use of the next ten minutes?</item>
+        <item>Future you is watching.</item>
+        <item>Nothing important happened in there. Promise.</item>
+        <item>Maybe go outside for a bit?</item>
+    </string-array>
+    <string-array name="mindful_phrases_spicy">
+        <item>Are you fucking sure you wanna do that?</item>
+        <item>Seriously? This shit again?</item>
+        <item>Put the damn phone down.</item>
+        <item>You said you\'d stop. Liar.</item>
+        <item>Scrolling won\'t fix your life, dumbass.</item>
+        <item>Go touch some grass, for fuck\'s sake.</item>
+        <item>Is this really worth it? Hell no.</item>
+        <item>Oh for fuck\'s sake, again?</item>
+        <item>Your future self thinks you\'re an idiot right now.</item>
+        <item>Nobody in there gives a shit about you. Log off.</item>
+        <item>Congrats, you\'ve wasted another chunk of your life.</item>
+        <item>Get your shit together and close this.</item>
+        <item>You absolute waste of a charged battery. Close it.</item>
+        <item>Wow. Zero self-control, as usual.</item>
+        <item>Pathetic. You lasted, what, ten minutes?</item>
+        <item>Your dopamine receptors are fried and it\'s your own damn fault.</item>
+        <item>Imagine explaining this screen time to anyone. Embarrassing.</item>
+        <item>You\'re not bored, you\'re just lazy as shit.</item>
+        <item>Another hour flushed down the toilet. Great fucking job.</item>
+        <item>This app owns you. Prove it doesn\'t, you spineless scroll goblin.</item>
+        <item>Seriously, what the fuck is wrong with you? Put it down.</item>
+        <item>Your goals called. They\'re disappointed and so am I.</item>
+        <item>Keep scrolling and stay mediocre. Or don\'t. Your call, dipshit.</item>
+        <item>Nobody\'s impressed by how fast you can thumb through garbage.</item>
+    </string-array>
+    <string name="wallpaper_carousel_category_look">Look</string>
+    <string name="wallpaper_carousel_vignette">Vignette (dark corners)</string>
+    <string name="wallpaper_carousel_dim">Darken</string>
+    <string name="wallpaper_carousel_tone">Tone</string>
+    <string name="wallpaper_carousel_tone_none">Original</string>
+    <string name="wallpaper_carousel_tone_warm">Warm</string>
+    <string name="wallpaper_carousel_tone_cool">Cool</string>
+    <string name="wallpaper_carousel_tone_mono">Black &amp; white</string>
+    <string name="wallpaper_carousel_tone_sepia">Sepia</string>
+    <string name="wallpaper_carousel_tone_faded">Faded</string>
+    <string name="mindful_launch_nfc_random_id">This card gets a new ID on every tap, so it can\'t be recognized. Try a different card or a sticker tag.</string>
+    <string name="mindful_launch_session_notification">Keeping an eye on your screen time</string>
+    <string name="mindful_launch_category_unlock">Unlock</string>
+    <string name="mindful_launch_unlock_math">Solve a math problem</string>
+    <string name="mindful_launch_unlock_math_summary">Something like 7 × 6 + 5, no waiting. A wrong answer gets a new problem.</string>
+    <string name="mindful_launch_unlock_typing">Type a sentence</string>
+    <string name="mindful_launch_unlock_typing_summary">Type out \"I really want to open …\" to open without waiting</string>
+    <string name="mindful_launch_unlock_math_button">Solve a math problem</string>
+    <string name="mindful_launch_unlock_typing_button">Type to confirm</string>
+    <string name="mindful_launch_unlock_math_wrong">Wrong. Here\'s a new one.</string>
+    <string name="mindful_launch_unlock_submit">Check</string>
+    <string name="mindful_launch_unlock_typing_prompt">Type this to open:</string>
+    <string name="mindful_launch_unlock_typing_sentence">I really want to open %1$s right now</string>
+    <string name="mindful_launch_grace">Skip the pause if used in the last</string>
+    <string name="mindful_launch_grace_off">Always pause</string>
+    <string name="mindful_instead_title">Instead, you could…</string>
+    <string name="mindful_instead_category">What instead</string>
+    <string name="mindful_instead_enabled">Suggest something better</string>
+    <string name="mindful_instead_enabled_summary">Shows an idea and your alternative apps on the pause and reminder screens. Tap the idea for another one.</string>
+    <string name="mindful_instead_add_app">Add an alternative app</string>
+    <string name="mindful_instead_add_task">Add your own idea</string>
+    <string name="mindful_instead_add_task_summary">Used together with the built-in ideas</string>
+    <string name="mindful_instead_task_hint">e.g. Practice guitar for 10 minutes</string>
+    <string-array name="mindful_instead_defaults">
+        <item>Drink a glass of water</item>
+        <item>Read 10 pages of a book</item>
+        <item>Text a friend you haven\'t talked to in a while</item>
+        <item>Do 15 push-ups</item>
+        <item>Go for a 10-minute walk</item>
+        <item>Tidy up one small thing</item>
+        <item>Stretch for two minutes</item>
+        <item>Look out the window for a minute</item>
+        <item>Write down what you actually wanted to do</item>
+        <item>Make yourself a cup of tea</item>
+        <item>Do the dishes</item>
+        <item>Step outside and take five deep breaths</item>
+        <item>Put on an album and just listen</item>
+        <item>Call someone instead of scrolling</item>
+        <item>Go to bed, seriously</item>
+        <item>Do 20 squats</item>
+        <item>Hold a plank for 30 seconds</item>
+        <item>Refill your water bottle</item>
+        <item>Open the window and get some fresh air</item>
+        <item>Make your bed</item>
+        <item>Take out the trash</item>
+        <item>Water your plants</item>
+        <item>Wipe down your desk</item>
+        <item>Sort one drawer</item>
+        <item>Put your phone in another room for 15 minutes</item>
+        <item>Write three things you\'re grateful for</item>
+        <item>Plan tomorrow in three bullet points</item>
+        <item>Write one sentence in a journal</item>
+        <item>Learn five words in another language</item>
+        <item>Do one small task you\'ve been putting off</item>
+        <item>Reply to that one message you\'ve been avoiding</item>
+        <item>Practice an instrument for 10 minutes</item>
+        <item>Draw something, badly is fine</item>
+        <item>Cook something simple</item>
+        <item>Eat a piece of fruit</item>
+        <item>Brush your teeth</item>
+        <item>Take a quick shower</item>
+        <item>Close your eyes for one minute</item>
+        <item>Roll your shoulders and fix your posture</item>
+        <item>Go up and down the stairs twice</item>
+        <item>Dance to one song</item>
+        <item>Hug someone</item>
+        <item>Ask someone nearby how their day is going</item>
+        <item>Read one article you saved for later</item>
+        <item>Look at photos from a good day</item>
+        <item>Go to sleep 30 minutes earlier</item>
+        <item>Check what\'s due this week</item>
+        <item>Study for 15 minutes</item>
+        <item>Do one Pomodoro of real work</item>
+    </string-array>
+    <string name="focus_modes">Focus modes</string>
+    <string name="focus_modes_empty">Modes like Study or Sleep only show the apps you pick in the drawer and search</string>
+    <string name="focus_add">Add focus mode</string>
+    <string name="focus_name">Name</string>
+    <string name="focus_name_hint">e.g. Study</string>
+    <string name="focus_start">Start now</string>
+    <string name="focus_start_summary">Everything except the allowed apps leaves the drawer and search</string>
+    <string name="focus_start_title">Start %1$s for…</string>
+    <string name="focus_status_on">On</string>
+    <string name="focus_end">End</string>
+    <string name="focus_off">Off</string>
+    <string name="focus_card_label">Focusing</string>
+    <string name="focus_switch">Switch</string>
+    <string name="focus_end_named">End %1$s</string>
+    <string name="focus_no_end">No end time</string>
+    <string name="focus_left">%1$s left</string>
+    <string name="focus_sheet_title">Start focus</string>
+    <string name="focus_sheet_leave_hint">Switching away from the current mode goes through the pause screen.</string>
+    <string name="focus_sheet_how_long">How long?</string>
+    <string name="focus_leave">Leave %1$s</string>
+    <string name="focus_leave_headline">You\'re in %1$s. Sure you want out?</string>
+    <string name="focus_leave_sentence">I really want to leave %1$s right now</string>
+    <string name="focus_leave_nfc">Scan your tag to leave</string>
+    <string name="focus_locked_while_on">Locked while this mode is on</string>
+    <string name="focus_until">until %1$s</string>
+    <string name="focus_until_ended">Until I end it</string>
+    <string name="focus_allowed_apps">Allowed apps</string>
+    <string name="focus_choose_apps">Choose apps</string>
+    <string name="focus_filter_apps">Filter apps</string>
+    <string name="focus_allowed_apps_hint">Only these show up in the drawer and search. Others still open from favorites, but always through the pause screen.</string>
+    <string name="focus_schedule">Schedule</string>
+    <string name="focus_schedule_enabled">Turn on automatically</string>
+    <string name="focus_schedule_from">From</string>
+    <string name="focus_schedule_to">To</string>
+    <string name="focus_delete">Delete focus mode</string>
+    <string name="focus_delete_confirm">Delete %1$s?</string>
+    <string name="focus_banner_title">%1$s is on</string>
+    <string name="focus_pause_not_allowed">Not part of %1$s</string>
+    <plurals name="focus_allowed_count">
+        <item quantity="one">1 app allowed</item>
+        <item quantity="other">%1$d apps allowed</item>
+    </plurals>
+    <plurals name="focus_duration_minutes">
+        <item quantity="one">1 minute</item>
+        <item quantity="other">%1$d minutes</item>
+    </plurals>
+    <plurals name="focus_duration_hours">
+        <item quantity="one">1 hour</item>
+        <item quantity="other">%1$d hours</item>
+    </plurals>
+    <string name="recap_title_day">Today</string>
+    <string name="recap_title_week">Last 7 days</string>
+    <string name="recap_title_month">Last 30 days</string>
+    <string name="recap_period_day">Day</string>
+    <string name="recap_period_week">Week</string>
+    <string name="recap_period_month">Month</string>
+    <string name="recap_than_day">than yesterday</string>
+    <string name="recap_than_week">than the week before</string>
+    <string name="recap_than_month">than the month before</string>
+    <string name="recap_no_access">Allow usage access to see your screen time recap.</string>
+    <string name="recap_grant">Allow usage access</string>
+    <string name="recap_less">↓ %1$s less %2$s</string>
+    <string name="recap_more">↑ %1$s more %2$s</string>
+    <string name="recap_same">About the same %1$s</string>
+    <string name="recap_watched">Watched apps</string>
+    <string name="recap_pause">Pause screen</string>
+    <string name="recap_no_pauses">No pauses yet</string>
+    <plurals name="recap_unlocks">
+        <item quantity="one">1 unlock</item>
+        <item quantity="other">%1$d unlocks</item>
+    </plurals>
+    <plurals name="recap_skips">
+        <item quantity="one">Stopped you once</item>
+        <item quantity="other">Stopped you %1$d×</item>
+    </plurals>
+    <plurals name="recap_opens">
+        <item quantity="one">Opened anyway once</item>
+        <item quantity="other">Opened anyway %1$d×</item>
+    </plurals>
+    <string name="clock_up_next_nothing">No alarm or event coming up</string>
+    <string name="clock_up_next_now">now</string>
+    <string name="clock_up_next_in">in %1$s</string>
+    <plurals name="clock_days">
+        <item quantity="one">1 day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <string name="clock_focus_none">No focus modes yet. Add one in Mindful launch settings.</string>
+    <string name="quick_capture_note">Save note: %1$s</string>
+    <string name="quick_capture_todo">Add to-do: %1$s</string>
+    <string name="quick_capture_saved_note">Saved to notes</string>
+    <string name="quick_capture_saved_todo">Added to your to-dos</string>
+    <string name="clipboard_open">Open %1$s</string>
+    <string name="clipboard_search">Search “%1$s”</string>
 </resources>

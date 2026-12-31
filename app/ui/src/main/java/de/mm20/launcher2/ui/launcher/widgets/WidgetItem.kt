@@ -44,6 +44,8 @@ import de.mm20.launcher2.widgets.CalendarWidget
 import de.mm20.launcher2.widgets.AppsWidget
 import de.mm20.launcher2.widgets.MusicWidget
 import de.mm20.launcher2.widgets.NotesWidget
+import de.mm20.launcher2.widgets.IrRemoteWidget
+import de.mm20.launcher2.widgets.WeeklyRecapWidget
 import de.mm20.launcher2.widgets.WeatherWidget
 import de.mm20.launcher2.widgets.Widget
 
@@ -145,6 +147,14 @@ fun WidgetItem(
                             widget,
                             onWidgetAdd = onWidgetAdd,
                         )
+                    }
+
+                    is IrRemoteWidget -> {
+                        de.mm20.launcher2.ui.launcher.widgets.irremote.IrRemoteWidget(widget)
+                    }
+
+                    is WeeklyRecapWidget -> {
+                        de.mm20.launcher2.ui.launcher.widgets.recap.WeeklyRecapWidget()
                     }
 
                     is AppWidget -> {

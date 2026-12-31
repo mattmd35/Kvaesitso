@@ -33,6 +33,14 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.rememberCoroutineScope
+import de.mm20.launcher2.nightscreen.NightScreen
+import kotlinx.coroutines.launch
+import org.koin.compose.koinInject
+import de.mm20.launcher2.ui.launcher.search.apps.drawer.AppDrawerVM
+import de.mm20.launcher2.ui.launcher.sheets.LocalBottomSheetManager
 import de.mm20.launcher2.ui.R
 import de.mm20.launcher2.ui.settings.SettingsActivity
 
@@ -88,6 +96,70 @@ fun RowScope.SearchBarMenu(
                     },
                     leadingIcon = {
                         Icon(painterResource(R.drawable.wallpaper_24px), contentDescription = null)
+                    }
+                )
+                val sheetManager = LocalBottomSheetManager.current
+                DropdownMenuItem(
+                    shape = MenuDefaults.middleItemShape,
+                    onClick = {
+                        sheetManager.showEditFavoritesSheet()
+                        showOverflowMenu = false
+                    },
+                    text = {
+                        Text(stringResource(R.string.menu_item_edit_favs))
+                    },
+                    leadingIcon = {
+                        Icon(painterResource(R.drawable.edit_24px), contentDescription = null)
+                    }
+                )
+                val drawerVM: AppDrawerVM = viewModel()
+                val canRearrange by drawerVM.canEdit
+                val isRearranging by drawerVM.isEditing
+                if (canRearrange && !isRearranging) {
+                    DropdownMenuItem(
+                        shape = MenuDefaults.middleItemShape,
+                        onClick = {
+                            drawerVM.startEditing()
+                            showOverflowMenu = false
+                        },
+                        text = {
+                            Text(stringResource(R.string.app_drawer_rearrange))
+                        },
+                        leadingIcon = {
+                            Icon(painterResource(R.drawable.drag_indicator_24px), contentDescription = null)
+                        }
+                    )
+                }
+                val nightScreen: NightScreen = koinInject()
+                val nightScreenActive by nightScreen.isActive.collectAsState()
+                val menuScope = rememberCoroutineScope()
+                DropdownMenuItem(
+                    shape = MenuDefaults.middleItemShape,
+                    onClick = {
+                        if (!nightScreen.canDrawOverlays()) {
+                            context.startActivity(
+                                Intent(context, SettingsActivity::class.java)
+                                    .putExtra(SettingsActivity.EXTRA_ROUTE, SettingsActivity.ROUTE_NIGHT_SCREEN)
+                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                            )
+                        } else {
+                            menuScope.launch { nightScreen.toggle() }
+                        }
+                        showOverflowMenu = false
+                    },
+                    text = {
+                        Text(
+                            stringResource(
+                                if (nightScreenActive) R.string.night_screen_turn_off
+                                else R.string.night_screen_turn_on
+                            )
+                        )
+                    },
+                    leadingIcon = {
+                        Icon(
+                            painterResource(if (nightScreenActive) R.drawable.dark_mode_24px_filled else R.drawable.dark_mode_24px),
+                            contentDescription = null
+                        )
                     }
                 )
                 DropdownMenuItem(

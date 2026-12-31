@@ -10,6 +10,11 @@ import de.mm20.launcher2.appshortcuts.appShortcutsModule
 import de.mm20.launcher2.applock.appLockModule
 import de.mm20.launcher2.backup.backupModule
 import de.mm20.launcher2.badges.badgesModule
+import de.mm20.launcher2.wallpaper.wallpaperModule
+import de.mm20.launcher2.nightscreen.NightScreen
+import de.mm20.launcher2.nightscreen.nightScreenModule
+import de.mm20.launcher2.mindfullaunch.mindfulLaunchModule
+import org.koin.core.context.GlobalContext
 import de.mm20.launcher2.calculator.calculatorModule
 import de.mm20.launcher2.calendar.calendarModule
 import de.mm20.launcher2.contacts.contactsModule
@@ -102,9 +107,17 @@ class LauncherApplication : Application(), CoroutineScope, ImageLoaderFactory {
                     profilesModule,
                     i18nDataModule,
                     feedModule,
+                    wallpaperModule,
+                    nightScreenModule,
+                    mindfulLaunchModule,
                 )
             )
         }
+
+        // Night screen overlay lives in the launcher process
+        GlobalContext.get().get<NightScreen>().start()
+        // Mindful launch reminders while watched apps are open
+        de.mm20.launcher2.ui.mindfullaunch.MindfulInterrupter.start(this)
     }
 
     override fun newImageLoader(): ImageLoader {

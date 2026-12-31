@@ -49,6 +49,10 @@ import de.mm20.launcher2.ui.component.SearchBarLevel
 import de.mm20.launcher2.ui.component.preferences.ListPreference
 import de.mm20.launcher2.ui.component.preferences.Preference
 import de.mm20.launcher2.ui.component.preferences.PreferenceCategory
+import de.mm20.launcher2.ui.locals.LocalBackStack
+import de.mm20.launcher2.ui.settings.wallpaper.WallpaperCarouselSettingsRoute
+import de.mm20.launcher2.ui.settings.nightscreen.NightScreenSettingsRoute
+import de.mm20.launcher2.ui.settings.mindfullaunch.MindfulLaunchSettingsRoute
 import de.mm20.launcher2.ui.component.preferences.PreferenceScreen
 import de.mm20.launcher2.ui.component.preferences.SliderPreference
 import de.mm20.launcher2.ui.component.preferences.SwitchPreference
@@ -95,6 +99,29 @@ fun HomescreenSettingsScreen() {
                     onValueChanged = {
                         viewModel.setFixedRotation(it)
                     },
+                )
+            }
+        }
+        item {
+            val backStack = LocalBackStack.current
+            PreferenceCategory {
+                Preference(
+                    title = stringResource(R.string.preference_screen_wallpaper_carousel),
+                    summary = stringResource(R.string.preference_screen_wallpaper_carousel_summary),
+                    icon = R.drawable.wallpaper_24px,
+                    onClick = { backStack.add(WallpaperCarouselSettingsRoute) },
+                )
+                Preference(
+                    title = stringResource(R.string.night_screen),
+                    summary = stringResource(R.string.night_screen_summary),
+                    icon = R.drawable.dark_mode_24px,
+                    onClick = { backStack.add(NightScreenSettingsRoute) },
+                )
+                Preference(
+                    title = stringResource(R.string.mindful_launch),
+                    summary = stringResource(R.string.mindful_launch_summary),
+                    icon = R.drawable.timer_24px,
+                    onClick = { backStack.add(MindfulLaunchSettingsRoute) },
                 )
             }
         }

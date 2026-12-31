@@ -50,6 +50,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import org.koin.core.component.KoinComponent
@@ -58,6 +59,41 @@ import org.koin.core.component.inject
 class SearchVM : ViewModel(), KoinComponent {
 
     private val favoritesService: FavoritesService by inject()
+    private val mindfulLaunch: de.mm20.launcher2.mindfullaunch.MindfulLaunch by inject()
+    private val widgetsService: de.mm20.launcher2.services.widgets.WidgetsService by inject()
+    private var clipboardAction: ClipboardAction? = null
+
+    /**
+     * Offers what was just copied as an action while the search is empty.
+     */
+    fun refreshClipboard(context: Context) {
+        clipboardAction = ClipboardAction.fromClipboard(context) { text ->
+            searchQuery.value = text
+            search(text, forceRestart = true)
+        }
+        if (searchQuery.value.isEmpty()) {
+            searchActionResults.updateItems(listOfNotNull(clipboardAction))
+        }
+    }
+
+    private fun quickCapture(query: String): QuickCaptureAction? {
+        val (text, todo) = QuickCaptureAction.parse(query) ?: return null
+        val appContext: Context = getKoin().get()
+        return QuickCaptureAction(
+            label = appContext.getString(
+                if (todo) de.mm20.launcher2.ui.R.string.quick_capture_todo
+                else de.mm20.launcher2.ui.R.string.quick_capture_note,
+                text,
+            ),
+            text = text,
+            todo = todo,
+            widgetsService = widgetsService,
+            onDone = {
+                searchQuery.value = ""
+                search("", forceRestart = true)
+            },
+        )
+    }
     private val searchableRepository: SavableSearchableRepository by inject()
     private val permissionsManager: PermissionsManager by inject()
     private val profileManager: ProfileManager by inject()
@@ -116,7 +152,8 @@ class SearchVM : ViewModel(), KoinComponent {
     val hiddenResultsButton = searchUiSettings.hiddenItemsButton
     val hiddenResults = mutableStateListOf<SavableSearchable>()
 
-    val favoritesEnabled = searchUiSettings.favorites
+    private val favoritesSettings: de.mm20.launcher2.preferences.search.FavoritesSettings by inject()
+    val favoritesEnabled = combine(searchUiSettings.favorites, favoritesSettings.showInDrawer) { a, b -> a && b }
     val hideFavorites = mutableStateOf(false)
 
     val allAppsEnabled = searchUiSettings.allApps
@@ -134,6 +171,25 @@ class SearchVM : ViewModel(), KoinComponent {
 
     val bestMatch = mutableStateOf<Searchable?>(null)
 
+    /**
+     * While a focus mode is on, apps it doesn't allow are left out of the drawer and search.
+     */
+    val activeFocus = mindfulLaunch.activeFocus
+
+    fun endFocus() = mindfulLaunch.endFocus()
+    fun startFocus(id: String, minutes: Int?) = mindfulLaunch.startFocus(id, minutes)
+    val focusModes = mindfulLaunch.data.map { it?.focusModes ?: emptyList() }
+
+    private fun <T : SavableSearchable> List<T>.focusFiltered(
+        focus: de.mm20.launcher2.mindfullaunch.ActiveFocus?,
+    ): List<T> {
+        if (focus == null) return this
+        return filter { item ->
+            val pkg = de.mm20.launcher2.ui.mindfullaunch.MindfulLaunchGate.packageOf(item)
+            pkg == null || focus.allows(pkg)
+        }
+    }
+
     val selectedAppProfileType = mutableStateOf(Profile.Type.Personal)
 
     init {
@@ -143,6 +199,7 @@ class SearchVM : ViewModel(), KoinComponent {
     fun launchBestMatchOrAction(context: Context) {
         val bestMatch = bestMatch.value
         if (bestMatch is SavableSearchable) {
+            if (de.mm20.launcher2.ui.mindfullaunch.MindfulLaunchGate.intercept(context, bestMatch)) return
             bestMatch.launch(context, null)
             favoritesService.reportLaunch(bestMatch)
             return
@@ -219,24 +276,25 @@ class SearchVM : ViewModel(), KoinComponent {
 
                 allApps
                     .combine(hiddenItemKeys) { results, hiddenKeys -> results to hiddenKeys }
-                    .collectLatest { (results, hiddenKeys) ->
+                    .combine(activeFocus) { pair, focus -> Triple(pair.first, pair.second, focus) }
+                    .collectLatest { (results, hiddenKeys, focus) ->
                         val hiddenItems = mutableListOf<SavableSearchable>()
 
-                        val (hiddenApps, apps) = results.standardProfileApps.partition {
+                        val (hiddenApps, apps) = results.standardProfileApps.focusFiltered(focus).partition {
                             hiddenKeys.contains(
                                 it.key
                             )
                         }
                         hiddenItems += hiddenApps
 
-                        val (hiddenWorkApps, workApps) = results.workProfileApps.partition {
+                        val (hiddenWorkApps, workApps) = results.workProfileApps.focusFiltered(focus).partition {
                             hiddenKeys.contains(
                                 it.key
                             )
                         }
                         hiddenItems += hiddenWorkApps
 
-                        val (hiddenPrivateApps, privateApps) = results.privateSpaceApps.partition {
+                        val (hiddenPrivateApps, privateApps) = results.privateSpaceApps.focusFiltered(focus).partition {
                             hiddenKeys.contains(
                                 it.key
                             )
@@ -244,7 +302,7 @@ class SearchVM : ViewModel(), KoinComponent {
                         hiddenItems += hiddenPrivateApps
                         previousResults = SearchResults(apps = apps)
 
-                        searchActionResults.clear()
+                        searchActionResults.updateItems(listOfNotNull(clipboardAction))
                         appResults.updateItems(apps)
                         workAppResults.updateItems(workApps)
                         privateSpaceAppResults.updateItems(privateApps)
@@ -261,7 +319,8 @@ class SearchVM : ViewModel(), KoinComponent {
                     previousResults,
                 )
                     .combine(hiddenItemKeys) { results, hiddenKeys -> results to hiddenKeys }
-                    .collectLatest { (results, hiddenKeys) ->
+                    .combine(activeFocus) { pair, focus -> Triple(pair.first, pair.second, focus) }
+                    .collectLatest { (results, hiddenKeys, focus) ->
                         previousResults = results
 
                         hiddenResults.clear()
@@ -271,11 +330,13 @@ class SearchVM : ViewModel(), KoinComponent {
                         appResults.updateItems(
                             results.apps
                             ?.filterNot { hiddenKeys.contains(it.key) }
+                            ?.focusFiltered(focus)
                             ?.applyRanking(query)
                         )
                         appShortcutResults.updateItems(
                             results.shortcuts
                             ?.filterNot { hiddenKeys.contains(it.key) }
+                            ?.focusFiltered(focus)
                             ?.applyRanking(query)
                         )
                         fileResults.updateItems(
@@ -314,12 +375,16 @@ class SearchVM : ViewModel(), KoinComponent {
                         calculatorResults.updateItems(results.calculators)
                         unitConverterResults.updateItems(results.unitConverters)
 
-                        if (results.searchActions != null) {
-                            searchActionResults.updateItems(results.searchActions!!)
+                        val capture = quickCapture(query)
+                        if (results.searchActions != null || capture != null) {
+                            searchActionResults.updateItems(
+                                listOfNotNull(capture) + (results.searchActions ?: emptyList())
+                            )
                         }
 
                         if (launchOnEnter.value) {
                             bestMatch.value = when {
+                                capture != null -> capture
                                 appResults.isNotEmpty() -> appResults.first()
                                 appShortcutResults.isNotEmpty() -> appShortcutResults.first()
                                 calendarResults.isNotEmpty() -> calendarResults.first()

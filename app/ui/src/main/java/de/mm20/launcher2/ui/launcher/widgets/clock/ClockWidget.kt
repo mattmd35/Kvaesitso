@@ -171,15 +171,7 @@ fun ClockWidget(
                             Column(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
-                                Box(
-                                    modifier = Modifier.clickable(
-                                        enabled = clockStyle !is ClockWidgetStyle.Empty,
-                                        indication = null,
-                                        interactionSource = remember { MutableInteractionSource() }
-                                    ) {
-                                        viewModel.launchClockApp(context)
-                                    }
-                                ) {
+                                ClockGestureHost(enabled = clockStyle !is ClockWidgetStyle.Empty) {
                                     Clock(clockStyle, false, darkColors)
                                 }
 
@@ -218,15 +210,7 @@ fun ClockWidget(
                                             ),
                                     )
                                 }
-                                Box(
-                                    modifier = Modifier.clickable(
-                                        enabled = clockStyle !is ClockWidgetStyle.Empty,
-                                        indication = null,
-                                        interactionSource = remember { MutableInteractionSource() }
-                                    ) {
-                                        viewModel.launchClockApp(context)
-                                    }
-                                ) {
+                                ClockGestureHost(enabled = clockStyle !is ClockWidgetStyle.Empty) {
                                     Clock(clockStyle, true, darkColors)
                                 }
                             }
