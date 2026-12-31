@@ -1,10 +1,16 @@
 package de.mm20.launcher2.weather
 
+import android.Manifest
 import android.content.Context
+import android.location.LocationManager
+import android.os.SystemClock
 import android.util.Log
+import androidx.core.content.getSystemService
+import androidx.core.location.LocationManagerCompat
 import androidx.work.*
 import de.mm20.launcher2.database.AppDatabase
 import de.mm20.launcher2.devicepose.DevicePoseProvider
+import de.mm20.launcher2.ktx.checkPermission
 import de.mm20.launcher2.ktx.or
 import de.mm20.launcher2.permissions.PermissionGroup
 import de.mm20.launcher2.permissions.PermissionsManager
@@ -14,17 +20,22 @@ import de.mm20.launcher2.plugin.PluginType
 import de.mm20.launcher2.preferences.LatLon
 import de.mm20.launcher2.preferences.weather.WeatherLocation
 import de.mm20.launcher2.preferences.weather.WeatherSettings
+import de.mm20.launcher2.preferences.weather.WeatherSettingsData
 import de.mm20.launcher2.weather.breezy.BreezyWeatherProvider
 import de.mm20.launcher2.weather.brightsky.BrightSkyProvider
 import de.mm20.launcher2.weather.metno.MetNoProvider
 import de.mm20.launcher2.weather.openweathermap.OpenWeatherMapProvider
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import java.time.Duration
 import java.util.*
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.nanoseconds
+import kotlin.time.Duration.Companion.seconds
 
 interface WeatherRepository {
     fun getActiveProvider(): Flow<WeatherProviderInfo?>
@@ -78,7 +89,11 @@ internal class WeatherRepositoryImpl(
             }
         }
         scope.launch {
-            settings.collectLatest {
+            // The worker itself writes lastLocation and lastUpdate. Ignore those here, so a finished
+            // update doesn't immediately schedule another one (lastUpdate resets are handled below).
+            settings.distinctUntilChanged { old, new ->
+                old.withoutUpdateState() == new.withoutUpdateState()
+            }.collectLatest {
                 val provider =  WeatherProvider.getInstance(it.provider)
                 val weatherRequest =
                     PeriodicWorkRequestBuilder<WeatherUpdateWorker>(Duration.ofMillis(provider.getUpdateInterval()))
@@ -87,6 +102,14 @@ internal class WeatherRepositoryImpl(
                     "weather",
                     ExistingPeriodicWorkPolicy.UPDATE, weatherRequest
                 )
+                requestUpdate()
+            }
+        }
+        scope.launch {
+            // Settings changes and "Clear weather data" reset lastUpdate to 0 to force an update, even
+            // when nothing else changed (e.g. the same location picked again). The worker only writes
+            // real timestamps, so this doesn't re-trigger itself. drop(1): startup is handled above.
+            settings.lastUpdate.drop(1).filter { it == 0L }.collect {
                 requestUpdate()
             }
         }
@@ -137,7 +160,12 @@ internal class WeatherRepositoryImpl(
         val weatherRequest = OneTimeWorkRequestBuilder<WeatherUpdateWorker>()
             .addTag("weather")
             .build()
-        WorkManager.getInstance(context).enqueue(weatherRequest)
+        // Unique, so requests made close together (e.g. permission and settings at startup) don't run
+        // in parallel. REPLACE, so an update started with old settings is restarted with the new ones.
+        WorkManager.getInstance(context).enqueueUniqueWork(
+            "weather_update",
+            ExistingWorkPolicy.REPLACE, weatherRequest
+        )
     }
 
     override fun deleteForecasts() {
@@ -200,6 +228,9 @@ internal class WeatherRepositoryImpl(
     }
 }
 
+// The settings that decide what weather is fetched, without the values the update worker writes.
+private fun WeatherSettingsData.withoutUpdateState() = copy(lastLocation = null, lastUpdate = 0L)
+
 class WeatherUpdateWorker(
     val context: Context,
     params: WorkerParameters
@@ -209,7 +240,15 @@ class WeatherUpdateWorker(
     private val settings: WeatherSettings by inject()
     private val locationProvider: DevicePoseProvider by inject()
 
-    override suspend fun doWork(): Result {
+    private companion object {
+        val updateLock = Mutex()
+    }
+
+    // The periodic and the one-time update can start at the same time. Run them one after the other,
+    // so the second one sees the first one's lastUpdate and skips.
+    override suspend fun doWork(): Result = updateLock.withLock { update() }
+
+    private suspend fun update(): Result {
         Log.d("WeatherUpdateWorker", "Requesting weather data")
         val settingsData = settings.first()
         val provider = WeatherProvider.getInstance(settingsData.provider)
@@ -217,9 +256,13 @@ class WeatherUpdateWorker(
         val updateInterval = provider.getUpdateInterval()
         val lastUpdate = settingsData.lastUpdate
 
-        if (lastUpdate + updateInterval > System.currentTimeMillis()) {
+        val now = System.currentTimeMillis()
+        // A lastUpdate in the future means the clock was set back since: treat the data as stale,
+        // otherwise updates would stop until the clock catches up.
+        if (lastUpdate <= now && lastUpdate + updateInterval > now) {
             Log.d("WeatherUpdateWorker", "No weather update required")
-            return Result.failure()
+            // Nothing went wrong: the data is still current.
+            return Result.success()
         }
 
         val weatherData = if (settingsData.autoLocation) {
@@ -243,19 +286,51 @@ class WeatherUpdateWorker(
             Log.w("WeatherUpdateWorker", "Weather update failed")
             Result.retry()
         } else {
+            // If the weather settings changed or "Clear weather data" was used while this update ran,
+            // its result is for the old settings. Don't save it: the update requested for the new
+            // settings is waiting for the lock and would otherwise see a fresh lastUpdate and skip.
+            val currentSettings = settings.first()
+            if (currentSettings.withoutUpdateState() != settingsData.withoutUpdateState() ||
+                currentSettings.lastUpdate != settingsData.lastUpdate
+            ) {
+                Log.i("WeatherUpdateWorker", "Weather settings changed during the update, discarding the result")
+                return Result.success()
+            }
             Log.i("WeatherUpdateWorker", "Weather update succeeded")
             val in7Days = System.currentTimeMillis() + Duration.ofDays(7).toMillis()
             appDatabase.weatherDao()
                 .replaceAll(weatherData.takeWhile { it.timestamp < in7Days  }.map { it.toDatabaseEntity() })
-            settings.setLastUpdate(System.currentTimeMillis())
+            val updateTime = System.currentTimeMillis()
+            settings.setLastUpdate(updateTime)
+            // setLastUpdate writes asynchronously. Wait until it's stored (while still holding the
+            // lock), or a parallel update would see the old value and update again.
+            withTimeoutOrNull(5_000L) { settings.lastUpdate.first { it == updateTime } }
             Result.success()
         }
     }
 
-    @OptIn(FlowPreview::class)
-    private suspend fun getLastKnownLocation(): LatLon? = locationProvider.getLocation(skipCache = true)
-        .timeout(10.minutes)
-        .firstOrNull()
-        .or { locationProvider.lastCachedLocation }
-        ?.let { LatLon(it.latitude, it.longitude) }
+    // withTimeoutOrNull returns null on timeout, so the fallbacks below (and lastLocation in doWork) are used.
+    // Flow.timeout would throw instead. Stay well under WorkManager's 10 minute execution limit.
+    private suspend fun getLastKnownLocation(): LatLon? {
+        // With location turned off or without location permission (e.g. an update that started
+        // before the permission was granted) no location will arrive, so don't wait for one.
+        val locationManager = context.getSystemService<LocationManager>()
+        val hasLocationPermission =
+            context.checkPermission(Manifest.permission.ACCESS_COARSE_LOCATION) ||
+                    context.checkPermission(Manifest.permission.ACCESS_FINE_LOCATION)
+        if (!hasLocationPermission ||
+            (locationManager != null && !LocationManagerCompat.isLocationEnabled(locationManager))
+        ) {
+            return locationProvider.lastCachedLocation?.let { LatLon(it.latitude, it.longitude) }
+        }
+        // A recent cached location is good enough for weather: only wait briefly for a better one,
+        // so GPS isn't kept searching (e.g. indoors) when we already know roughly where we are.
+        val cached = locationProvider.lastCachedLocation
+        val cacheIsRecent = cached != null &&
+                (SystemClock.elapsedRealtimeNanos() - cached.elapsedRealtimeNanos).nanoseconds < 30.minutes
+        val location = withTimeoutOrNull(if (cacheIsRecent) 10.seconds else 2.minutes) {
+            locationProvider.getLocation(skipCache = true).firstOrNull()
+        }.or { locationProvider.lastCachedLocation }
+        return location?.let { LatLon(it.latitude, it.longitude) }
+    }
 }

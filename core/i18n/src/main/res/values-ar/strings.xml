@@ -66,7 +66,7 @@
     <string name="file_type_launcherbackup">نسخة %1$s احتياطية</string>
     <string name="alert_delete_file">سوف يتم مسح الملف %1$s نهائيا. هل تريد المتابعة؟</string>
     <string name="alert_delete_shortcut">سوف يتم ازالة اختصار %1$s نهائيا. هل تريد المتابعة؟</string>
-    <string name="default_websearch_2_url">https://www.youtube.com/results\?search_query=${1}</string>
+    <string name="default_websearch_2_url">https://www.youtube.com/results?search_query=${1}</string>
     <string name="menu_app_info">معلومات التطبيق</string>
     <string name="file_type_music">الصوتيات</string>
     <string name="menu_contacts_open_externally">افتح فى تطبيق جهات الاتصال</string>
@@ -82,7 +82,7 @@
     <string name="file_meta_location">المكان: %1$s</string>
     <string name="default_websearch_2_name">يوتيوب</string>
     <string name="default_websearch_3_name">غوغل بلاي</string>
-    <string name="default_websearch_3_url">https://play.google.com/store/search\?q=${1}</string>
+    <string name="default_websearch_3_url">https://play.google.com/store/search?q=${1}</string>
     <string name="websearch_dialog_url_error">العنصر \'${1}\' مفقود في عنوان URL هذا</string>
     <string name="websearch_dialog_replace_icon">استبدال الأيقونة</string>
     <string name="websearch_dialog_delete_icon">حذف الايقونة</string>
@@ -185,9 +185,7 @@
         <item quantity="many">+%1$d حدث جاري من الأيام السابقة</item>
         <item quantity="other">+%1$d حدث جاري من الأيام السابقة</item>
     </plurals>
-    <string name="disclaimer_currency_converter">أسعار الصرف كما ينشرها البنك المركزي الأوروبي مرة واحدة في اليوم. يتم توفير جميع المعلومات \"كما هي\" دون أي نوع من الضمان. لا نتحمل أي مسؤولية عن هذه المعلومات.
-\n
-\nاخر تحديث: %1$s</string>
+    <string name="disclaimer_currency_converter">أسعار الصرف كما ينشرها البنك المركزي الأوروبي مرة واحدة في اليوم. يتم توفير جميع المعلومات \"كما هي\" دون أي نوع من الضمان. لا نتحمل أي مسؤولية عن هذه المعلومات. \n \nاخر تحديث: %1$s</string>
     <string name="file_type_launchertheme">سمة %1$s</string>
     <string name="weather_condition_lightrainshowersandthunder">زخات مطر خفيفة ورعد</string>
     <string name="weather_condition_heavyrain">أمطار غزيرة</string>
@@ -523,10 +521,7 @@
     <plurals name="calendar_search_enabled_lists">
         <item quantity="zero">تم تحديد %1$s قائمة</item>
         <item quantity="one">تم تحديد %1$s قائمة</item>
-        <item quantity="two"/>
-        <item quantity="few"/>
         <item quantity="many">تم تحديد %1$s قوائم</item>
-        <item quantity="other"/>
     </plurals>
     <string name="theme_color_scheme_palette_color">لوحة</string>
     <string name="preference_blur_wallpaper_unsupported">غير مدعوم على هذا الجهاز</string>
@@ -709,18 +704,12 @@
     <plurals name="contact_phone_numbers">
         <item quantity="zero">%1$s رقم هاتف</item>
         <item quantity="one">%1$s رقم الهاتف</item>
-        <item quantity="two"/>
-        <item quantity="few"/>
         <item quantity="many">%1$sأرقام الهواتف</item>
-        <item quantity="other"/>
     </plurals>
     <plurals name="contact_email_addresses">
         <item quantity="zero">%1$s عنوان بريد إلكتروني</item>
         <item quantity="one">%1$sعنوان بريد إلكتروني</item>
-        <item quantity="two"/>
-        <item quantity="few"/>
         <item quantity="many">%1$s عناوين البريد الإلكتروني</item>
-        <item quantity="other"/>
     </plurals>
     <string name="music_widget_open_player">فتح المشغل</string>
     <string name="calendar_widget_previous_day">اليوم السابق</string>
@@ -730,10 +719,6 @@
     <plurals name="debug_cleanup_database_result">
         <item quantity="zero">تمت إزالة %1$d مُدخل</item>
         <item quantity="one">تمت إزالة %1$d مدخلات.</item>
-        <item quantity="two"/>
-        <item quantity="few"/>
-        <item quantity="many"/>
-        <item quantity="other"/>
     </plurals>
     <string name="menu_dial">اتصال</string>
     <string name="plugin_action_setup">إعداد</string>
@@ -747,10 +732,6 @@
     <plurals name="tag_selected_items">
         <item quantity="zero">تم تحديد %1$d عنصر</item>
         <item quantity="one">تم تحديد %1$d عناصر</item>
-        <item quantity="two"/>
-        <item quantity="few"/>
-        <item quantity="many"/>
-        <item quantity="other"/>
     </plurals>
     <string name="preference_category_badges">الشارات</string>
     <string name="search_filter_apps">التطبيقات</string>
@@ -779,19 +760,13 @@
     <plurals name="contact_postal_addresses">
         <item quantity="zero">%1$s عنوان بريدي</item>
         <item quantity="one">%1$s عنوان البريد</item>
-        <item quantity="two"/>
-        <item quantity="few"/>
         <item quantity="many">%1$s عناوين بريدية</item>
-        <item quantity="other"/>
     </plurals>
     <string name="poi_category_fire_station">محطة إطفاء</string>
     <plurals name="app_info_notifications">
         <item quantity="zero">%1$s إشعار</item>
         <item quantity="one">%1$s إشعار</item>
-        <item quantity="two"/>
-        <item quantity="few"/>
         <item quantity="many">%1$s إشعارات</item>
-        <item quantity="other"/>
     </plurals>
     <string name="poi_category_courthouse">محكمة</string>
     <string name="calendar_widget_create_event">إنشاء حدث جديد</string>
@@ -810,7 +785,6 @@
         <item quantity="two">%1$sدقيقة</item>
         <item quantity="few">%1$s دقائق</item>
         <item quantity="many">%1$sدقائق</item>
-        <item quantity="other"/>
     </plurals>
     <string name="preference_search_locations_hide_uncategorized">إخفاء الأماكن غير المصنفة</string>
     <string name="metric">متري</string>

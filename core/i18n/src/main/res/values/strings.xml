@@ -1493,4 +1493,6 @@
     <string name="quick_capture_saved_todo">Added to your to-dos</string>
     <string name="clipboard_open">Open %1$s</string>
     <string name="clipboard_search">Search “%1$s”</string>
+    <string name="hold_to_close">Hold to close</string>
+    <string name="release_to_close">Release to close</string>
 </resources>

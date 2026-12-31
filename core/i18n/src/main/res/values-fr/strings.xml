@@ -97,22 +97,22 @@
     <string name="file_type_presentation">Présentation</string>
     <string name="file_type_compressed">Fichier compressé</string>
     <string name="file_type_text">Fichier texte</string>
-    <string name="alert_delete_directory">Le dossier %1$s et ce qu\'il contient vont être définitivement supprimés. Continuer \?</string>
-    <string name="alert_delete_file">Le fichier %1$s va être définitivement supprimé. Continuer \?</string>
-    <string name="file_meta_title">Titre : %1$s</string>
-    <string name="file_meta_album">Album : %1$s</string>
-    <string name="file_meta_duration">Durée : %1$s</string>
-    <string name="file_meta_year">Année : %1$s</string>
-    <string name="file_meta_size">Taille : %1$s</string>
-    <string name="file_meta_path">Chemin d\'accès : %1$s</string>
-    <string name="file_meta_type">Type : %1$s</string>
+    <string name="alert_delete_directory">Le dossier %1$s et ce qu\'il contient vont être définitivement supprimés. Continuer ?</string>
+    <string name="alert_delete_file">Le fichier %1$s va être définitivement supprimé. Continuer ?</string>
+    <string name="file_meta_title">Titre : %1$s</string>
+    <string name="file_meta_album">Album : %1$s</string>
+    <string name="file_meta_duration">Durée : %1$s</string>
+    <string name="file_meta_year">Année : %1$s</string>
+    <string name="file_meta_size">Taille : %1$s</string>
+    <string name="file_meta_path">Chemin d\'accès : %1$s</string>
+    <string name="file_meta_type">Type : %1$s</string>
     <string name="file_meta_dimensions">Dimensions : %1$s</string>
-    <string name="file_meta_app_name">Nom de l\'application : %1$s</string>
-    <string name="file_meta_app_version">Version : %1$s</string>
-    <string name="file_meta_app_pkgname">Nom du paquet : %1$s</string>
-    <string name="file_meta_app_min_sdk">Version min du SDK : %1$s</string>
+    <string name="file_meta_app_name">Nom de l\'application : %1$s</string>
+    <string name="file_meta_app_version">Version : %1$s</string>
+    <string name="file_meta_app_pkgname">Nom du paquet : %1$s</string>
+    <string name="file_meta_app_min_sdk">Version min du SDK : %1$s</string>
     <string name="file_meta_location">Localisation : %1$s</string>
-    <string name="file_meta_owner">Propriétaire : %1$s</string>
+    <string name="file_meta_owner">Propriétaire : %1$s</string>
     <string name="preference_theme_system">Suivre le système</string>
     <string name="default_websearch_2_name">YouTube</string>
     <string name="default_websearch_3_name">Google Play</string>
@@ -200,9 +200,7 @@
     <string name="preference_cards_stroke_width">Épaisseur du contour</string>
     <string name="preference_cards_opacity">Opacité</string>
     <string name="disclaimer">Clause de non-responsabilité</string>
-    <string name="disclaimer_currency_converter">Les taux de change sont publiés une fois par jour par la Banque Centrale Européenne. Toutes les informations sont fournies \"en l\'état\", sans aucune sorte de garantie. Aucune responsabilité n\'est assumée pour ces informations
-\n
-\nDernière mise-à-jour : %1$s</string>
+    <string name="disclaimer_currency_converter">Les taux de change sont publiés une fois par jour par la Banque Centrale Européenne. Toutes les informations sont fournies \"en l\'état\", sans aucune sorte de garantie. Aucune responsabilité n\'est assumée pour ces informations \n \nDernière mise-à-jour : %1$s</string>
     <string name="show_all">Tout afficher</string>
     <string name="date_today">Aujourd\'hui</string>
     <string name="date_tomorrow">Demain</string>
@@ -295,7 +293,7 @@
     <string name="preference_search_calculator">Calculatrice</string>
     <string name="preference_search_calculator_summary">Effectuer des calculs mathématiques</string>
     <string name="preference_search_unitconverter">Convertisseur d\'unités</string>
-    <string name="preference_search_unitconverter_summary">Utilisation : 1.5 kg ou 4 cm &gt;&gt; en</string>
+    <string name="preference_search_unitconverter_summary">Utilisation : 1.5 kg ou 4 cm &gt;&gt; en</string>
     <string name="preference_search_wikipedia">Wikipédia</string>
     <string name="preference_search_wikipedia_summary">Rechercher dans l\'encyclopédie libre</string>
     <string name="preference_search_websites">Sites internet</string>
@@ -317,7 +315,7 @@
     <string name="no_account_owncloud">Vous n\'avez pas connecté de compte Owncloud pour le moment</string>
     <string name="connect_account">Connecter un compte</string>
     <string name="turn_off">Désactiver</string>
-    <string name="file_meta_artist">Artiste : %1$s</string>
+    <string name="file_meta_artist">Artiste : %1$s</string>
     <string name="weather_condition_wind">Vent</string>
     <string name="preference_hide_status_bar">Cacher la barre d\'état</string>
     <string name="preference_hide_nav_bar">Cacher la barre de navigation</string>
@@ -379,7 +377,7 @@
     <string name="icon_picker_suggestions">Suggestions</string>
     <string name="icon_picker_default_icon">Défault</string>
     <string name="preference_force_themed_icons_summary">Appliquer le schéma de couleur de l\'application sur toutes les icônes, même celles non supportées (non recommandé)</string>
-    <string name="alert_delete_shortcut">Le raccourci %1$s va être supprimé. Continuer \?</string>
+    <string name="alert_delete_shortcut">Le raccourci %1$s va être supprimé. Continuer ?</string>
     <string name="menu_customize">Personnaliser</string>
     <string name="icon_picker_search_icon">Rechercher dans les packs d\'icônes</string>
     <string name="apps_profile_main">Personnel</string>
@@ -443,10 +441,10 @@
     <string name="tag_exists_message">Une étiquette avec ce nom existe déjà. Si vous continuez, les deux étiquettes seront fusionnées</string>
     <string name="search_action_websearch_url_hint">Le modèle d\'URL est utilisé pour construire une URL de recherche. Utilisez ‘${1}’ comme remplacement pour l\'entrée de recherche</string>
     <string name="search_action_open_url">Voir le site</string>
-    <string name="create_search_action_website_url">Entrez l\'adresse du site :</string>
+    <string name="create_search_action_website_url">Entrez l\'adresse du site :</string>
     <string name="more_information">Plus d\'informations</string>
     <string name="experimental_feature">Expérimental</string>
-    <string name="create_search_action_pick_app">Choisir une application pour rechercher :</string>
+    <string name="create_search_action_pick_app">Choisir une application pour rechercher :</string>
     <string name="create_search_action_website_invalid_url">Ce site ne peut pas être importé automatiquement comme moteur de recherche. Vous pouvez essayer un autre site ou entrer directement les données nécessaires dans la prochaine étape</string>
     <string name="search_action_alarm">Créer une alarme</string>
     <string name="search_action_timer">Démarrer un minuteur</string>
@@ -525,7 +523,7 @@
     <string name="note_widget_file_write_error_description">La note n\'a pas pu être écrite dans le fichier lié. Une copie a été enregistrée dans la mémoire de stockage interne du lanceur</string>
     <string name="note_widget_file_write_error">Erreur lors de l\'enregistrement de la note</string>
     <string name="note_widget_link_file_summary">Synchroniser le contenu de ce widget avec un fichier externe</string>
-    <string name="widget_config_calendar_missing_calendars_hint">Vous ne trouvez pas vos calendriers \?</string>
+    <string name="widget_config_calendar_missing_calendars_hint">Vous ne trouvez pas vos calendriers ?</string>
     <string name="preference_debug_reinstall_iconpacks_summary">Effacer et reconstruire le cache du pack d\'icônes</string>
     <string name="notes_widget_placeholder">Écrire une note</string>
     <string name="notes_widget_action_new">Nouvelle note</string>
@@ -535,7 +533,7 @@
     <string name="notes_widget_dismissed">Note ignorée</string>
     <string name="preference_search_result_ordering_weight_factor_high">Variable</string>
     <string name="preference_search_result_ordering_weight_factor_default">Équilibré</string>
-    <string name="note_widget_conflict_description">Le fichier lié n\'est pas vide et son contenu ne correspond pas à la dernière version enregistrée de cette note. Quelle version souhaitez-vous conserver \?</string>
+    <string name="note_widget_conflict_description">Le fichier lié n\'est pas vide et son contenu ne correspond pas à la dernière version enregistrée de cette note. Quelle version souhaitez-vous conserver ?</string>
     <string name="note_widget_file_read_error_description">Le fichier lié n\'a pas pu être lu. Une copie a été restaurée à partir de la mémoire interne du lanceur. Si vous modifiez la note, le fichier lié sera éventuellement écrasé</string>
     <string name="preference_search_result_ordering_weight_factor">Flexibilité de classement</string>
     <string name="preference_layout_fixed_search_bar_summary">Ne faites pas défiler la barre de recherche hors de vue</string>
@@ -847,7 +845,6 @@
     <string name="profile_work_profile_action_lock">Mettre en pause les applications professionnelles</string>
     <plurals name="calendar_widget_running_tasks">
         <item quantity="one">+%1$d tâche non terminée</item>
-        <item quantity="many"/>
         <item quantity="other">+%1$d tâches non terminées</item>
     </plurals>
     <string name="preference_grid_list_style_summary">Afficher les applications en tant que liste plutôt que grille</string>
@@ -926,7 +923,7 @@
     <string name="preference_measurement_system_metric">Métrique</string>
     <string name="preference_measurement_system_uk">Royaume-Uni</string>
     <string name="preference_measurement_system_us">États-Unis</string>
-    <string name="dialog_discard_unsaved">Quitter sans sauvegarder ?</string>
+    <string name="dialog_discard_unsaved">Quitter sans sauvegarder ?</string>
     <string name="typo_preview_long">Dès Noël, où un zéphyr haï me vêt de glaçons würmiens,\nje dîne d’exquis rôtis de bœuf au kir, à l’aÿ d’âge mûr, &amp;cætera. 1234790</string>
     <string name="typo_preview_medium2">Prévisual.</string>
     <string name="typo_preview_short2">Typ.</string>

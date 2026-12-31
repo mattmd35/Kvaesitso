@@ -71,9 +71,9 @@
     <string name="date_today">Hari ini</string>
     <string name="wikipedia_url">https://id.wikipedia.org</string>
     <string name="file_meta_owner">Pemilik: %1$s</string>
-    <string name="alert_delete_directory">Direktori %1$s dan seluruh isinya akan dihapus secara permanen. Lanjut\?</string>
-    <string name="default_websearch_2_url">https://www.youtube.com/results\?search_query=${1}</string>
-    <string name="default_websearch_3_url">https://play.google.com/store/search\?q=${1}</string>
+    <string name="alert_delete_directory">Direktori %1$s dan seluruh isinya akan dihapus secara permanen. Lanjut?</string>
+    <string name="default_websearch_2_url">https://www.youtube.com/results?search_query=${1}</string>
+    <string name="default_websearch_3_url">https://play.google.com/store/search?q=${1}</string>
     <string name="menu_customize">Kustomisasi</string>
     <string name="action_undo">Batalkan</string>
     <string name="menu_remove">Hapus</string>
@@ -118,9 +118,7 @@
     <string name="weather_condition_rainandthunder">Hujan disertai petir</string>
     <string name="weather_condition_lightsleet">Hujan salju ringan</string>
     <string name="weather_condition_heavysleetandthunder">Hujan salju lebat disertai petir</string>
-    <string name="disclaimer_currency_converter">Kurs dipublikasikan sekali sehari oleh Bank Sentral Eropa. Seluruh informasi disediakan sebagaimana adanya tanpa ada jenis jaminan apapun. Tidak ada tanggung jawab yang diambil atas informasi tersebut.
-\n
-\nPembaruan terakhir: %1$s</string>
+    <string name="disclaimer_currency_converter">Kurs dipublikasikan sekali sehari oleh Bank Sentral Eropa. Seluruh informasi disediakan sebagaimana adanya tanpa ada jenis jaminan apapun. Tidak ada tanggung jawab yang diambil atas informasi tersebut. \n \nPembaruan terakhir: %1$s</string>
     <string name="music_widget_default_title">%1$s sedang memutar media</string>
     <string name="weather_condition_heavyrainandthunder">Hujan lebat disertai petir</string>
     <string name="weather_condition_heavyrainshowersandthunder">Hujan lebat disertai petir</string>
@@ -134,10 +132,10 @@
     <string name="file_type_android">Berkas paket Android</string>
     <string name="file_type_music">Musik</string>
     <string name="file_type_text">Berkas teks</string>
-    <string name="alert_delete_file">Berkas %1$s akan dihapus secara permanen. Lanjut\?</string>
+    <string name="alert_delete_file">Berkas %1$s akan dihapus secara permanen. Lanjut?</string>
     <string name="file_type_form">Formulir</string>
     <string name="file_type_generic">Berkas %1$s</string>
-    <string name="alert_delete_shortcut">Pintasan %1$s akan dihapus secara permanen. Lanjut\?</string>
+    <string name="alert_delete_shortcut">Pintasan %1$s akan dihapus secara permanen. Lanjut?</string>
     <string name="preference_search_unitconverter_summary">Penggunaan: 1,5 kg atau 4 cm &gt;&gt; in</string>
     <string name="preference_themed_icons_summary">Warnai ikon dengan skema warna dari aplikasi</string>
     <string name="preference_search_currencyconverter_summary">Secara berkala mengunduh nilai tukar untuk mengkonversi mata uang</string>
@@ -179,7 +177,7 @@
     <string name="missing_permission_contact_search_settings">Izin kontak diperlukan untuk mencari daftar kontak</string>
     <string name="missing_permission_calendar_search_settings">Pengizinan kalender diperlukan untuk mencari kalender</string>
     <string name="missing_permission_calendar_widget_settings">Widget ini memerlukan izin kalender</string>
-    <string name="widget_config_calendar_missing_calendars_hint">Tidak menemukan kalender kamu\?</string>
+    <string name="widget_config_calendar_missing_calendars_hint">Tidak menemukan kalender kamu?</string>
     <plurals name="debug_cleanup_database_result">
         <item quantity="other">Entri %1$d telah dibersihkan.</item>
     </plurals>

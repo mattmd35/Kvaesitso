@@ -55,6 +55,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
+import kotlin.sequences.distinctBy
 
 class SearchVM : ViewModel(), KoinComponent {
 
@@ -303,10 +304,10 @@ class SearchVM : ViewModel(), KoinComponent {
                         previousResults = SearchResults(apps = apps)
 
                         searchActionResults.updateItems(listOfNotNull(clipboardAction))
-                        appResults.updateItems(apps)
-                        workAppResults.updateItems(workApps)
-                        privateSpaceAppResults.updateItems(privateApps)
-                        hiddenResults.updateItems(hiddenItems)
+                        appResults.updateItems(apps.distinctBy { it.key })
+                        workAppResults.updateItems(workApps.distinctBy { it.key })
+                        privateSpaceAppResults.updateItems(privateApps.distinctBy { it.key })
+                        hiddenResults.updateItems(hiddenItems.distinctBy { it.key })
                     }
 
             } else {

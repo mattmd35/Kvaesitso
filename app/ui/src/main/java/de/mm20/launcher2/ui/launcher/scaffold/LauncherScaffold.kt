@@ -6,7 +6,10 @@ import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.CapturedAnimatedVisibility
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationEndReason
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.animateDpAsState
@@ -21,9 +24,11 @@ import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.draggable2D
 import androidx.compose.foundation.gestures.rememberDraggable2DState
 import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.add
@@ -40,15 +45,21 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.systemGestures
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.waterfall
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.CircularWavyProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -65,14 +76,18 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.composed
-import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeCap.Companion
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -84,6 +99,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Velocity
@@ -98,6 +115,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import de.mm20.launcher2.ktx.isAtLeastApiLevel
 import de.mm20.launcher2.preferences.SearchBarStyle
 import de.mm20.launcher2.searchactions.actions.SearchAction
+import de.mm20.launcher2.ui.R
+import de.mm20.launcher2.ui.animation.FixedDurationScale
 import de.mm20.launcher2.ui.component.SearchBarLevel
 import de.mm20.launcher2.ui.ktx.toPixels
 import de.mm20.launcher2.ui.launcher.SharedLauncherActivity
@@ -119,6 +138,7 @@ import dev.chrisbanes.haze.blur.hazeBlur
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
@@ -264,6 +284,7 @@ internal class LauncherScaffoldState(
     initialGesture: Gesture? = null,
     initialIsLocked: Boolean = false,
     initialIsSearchBarHidden: Boolean = false,
+    private val coroutineScope: CoroutineScope,
 ) {
     private val rubberbandAnimationController = RubberbandScaffoldAnimationController(
         rubberbandThreshold = rubberbandThreshold,
@@ -295,20 +316,6 @@ internal class LauncherScaffoldState(
         get() = if (isSettledOnSecondaryPage) ScaffoldPage.Secondary else ScaffoldPage.Home
 
     private var currentOffset3D by mutableStateOf(initialOffset3D)
-
-    private fun isOverThreshold(animation: ScaffoldAnimation, offset: Offset3D): Boolean {
-        return when (animation) {
-            ScaffoldAnimation.Rubberband -> {
-                offset.x.absoluteValue > rubberbandThreshold || offset.y.absoluteValue > rubberbandThreshold
-            }
-
-            ScaffoldAnimation.Push -> {
-                offset.x.absoluteValue > size.width * 0.5f || offset.y.absoluteValue > size.height * 0.5f
-            }
-
-            ScaffoldAnimation.ZoomIn -> false
-        }
-    }
 
     val currentOffset: Offset
         get() = currentOffset3D.toOffset2D()
@@ -462,6 +469,14 @@ internal class LauncherScaffoldState(
         config[dir]?.component
     }
 
+    /**
+     * The timestamp (millis) when a sticky component can be dismissed on drag end.
+     * Before this timestamp, the page does not change even if the drag is over the threshold.
+     */
+    private var unstickTimer = Animatable(0f)
+
+    val unstickProgress by derivedStateOf { unstickTimer.value }
+
     private val offsetAnimatable =
         Animatable(Offset3D.Zero, Offset3D.VectorConverter)
 
@@ -503,7 +518,14 @@ internal class LauncherScaffoldState(
 
         val gesture = config[direction] ?: return
         val controller = getAnimationController(gesture.animation) ?: return
-        val wasOverThreshold = isOverThreshold(gesture.animation, currentOffset3D)
+
+        val previousTargetPage = controller.calculateTargetPage(
+            direction,
+            currentOffset3D,
+            Velocity.Zero,
+            currentPage,
+            size
+        )
 
         val targetOffset = controller.calculateOffset(
             direction = direction,
@@ -516,9 +538,32 @@ internal class LauncherScaffoldState(
         )
         currentOffset3D = targetOffset
 
-        val isOverThreshold = isOverThreshold(gesture.animation, currentOffset3D)
-        if (wasOverThreshold != isOverThreshold) {
-            onHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+        val targetPage = controller.calculateTargetPage (
+            direction,
+            targetOffset,
+            Velocity.Zero,
+            currentPage,
+            size
+        )
+
+        if (targetPage != previousTargetPage) {
+            onHapticFeedback(controller.getHapticFeedbackType())
+
+            if (currentComponent?.isSticky == true && currentAnimation == ScaffoldAnimation.Rubberband) {
+                if (targetPage != currentPage) {
+                    coroutineScope.launch {
+                        unstickTimer.snapTo(0f)
+                        withContext(FixedDurationScale) {
+                            unstickTimer.animateTo(1f, tween(300))
+                        }
+                        onHapticFeedback(HapticFeedbackType.LongPress)
+                    }
+                } else {
+                    coroutineScope.launch {
+                        unstickTimer.snapTo(0f)
+                    }
+                }
+            }
         }
     }
 
@@ -592,9 +637,15 @@ internal class LauncherScaffoldState(
 
         val controller = getAnimationController(gesture.animation) ?: return
         val currentOffset3DValue = currentOffset3D
-        val wasOverThreshold = isOverThreshold(gesture.animation, currentOffset3DValue)
 
-        val targetPage = if (disallowPageChange) {
+        val canChangePages = if (currentAnimation == ScaffoldAnimation.Rubberband) {
+            currentComponent?.isSticky != true || unstickTimer.value == 1f
+        } else {
+            true
+        }
+        unstickTimer.snapTo(0f)
+
+        val targetPage = if (disallowPageChange || !canChangePages) {
             currentPage
         } else {
             controller.calculateTargetPage(
@@ -613,16 +664,9 @@ internal class LauncherScaffoldState(
             size = size,
         )
 
-        if (gesture.animation == ScaffoldAnimation.Push) {
-            val isOverThreshold = isOverThreshold(gesture.animation, targetOffset)
-            if (wasOverThreshold != isOverThreshold) {
-                onHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
-            }
-        }
-
         val didPageChange = isSettledOnSecondaryPage != wasPageOpen
-        if (didPageChange && gesture.animation == ScaffoldAnimation.Rubberband) {
-            onHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+        if (didPageChange) {
+            onHapticFeedback(controller.getHapticFeedbackType())
         }
 
 
@@ -944,7 +988,7 @@ internal class LauncherScaffoldState(
         transitionToPage(ScaffoldPage.Secondary, component) {
             animateOffset3DTo(
                 Offset3D(z = 1f),
-                animationSpec = tween(300),
+                animationSpec = tween(350),
             )
             isSettledOnSecondaryPage = true
         }
@@ -1180,6 +1224,7 @@ internal fun LauncherScaffold(
                             initialGesture = it[0] as Gesture?,
                             initialIsSearchBarHidden = it[1] as Boolean,
                             initialIsLocked = it[2] as Boolean,
+                            coroutineScope = scope,
                         )
                     }
                 )
@@ -1193,7 +1238,8 @@ internal fun LauncherScaffold(
                     maxSearchBarOffset = maxSearchBarOffset,
                     onHapticFeedback = {
                         hapticFeedback.performHapticFeedback(it)
-                    }
+                    },
+                    coroutineScope = scope,
                 )
             }
 
@@ -1580,6 +1626,64 @@ internal fun LauncherScaffold(
                         filters = filters,
                         onFiltersChange = { searchVM.setFilters(it) },
                         items = filterBarItems
+                    )
+                }
+            }
+
+            CapturedAnimatedVisibility(
+                state.unstickProgress > 0f,
+                modifier = Modifier
+                    .systemBarsPadding()
+                    .padding(vertical = 28.dp)
+                    .align(if (state.currentOffset.y > 0f) Alignment.TopCenter else Alignment.BottomCenter),
+                enter = fadeIn(MaterialTheme.motionScheme.fastEffectsSpec()),
+                exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
+            ) {
+                val secondaryContainer = MaterialTheme.colorScheme.secondaryContainer
+                Row(
+                    modifier = Modifier
+                        .clip(MaterialTheme.shapes.medium)
+                        .background(MaterialTheme.colorScheme.surface)
+                        .height(40.dp)
+                        .padding(start = 4.dp, end = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Box(
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularWavyProgressIndicator(
+                            modifier = Modifier.size(32.dp),
+                            progress = { state.unstickProgress },
+                            stroke = Stroke(
+                                width =
+                                    with(LocalDensity.current) {
+                                        2.dp.toPx()
+                                    },
+                                cap = StrokeCap.Round,
+                            ),
+                            trackStroke = Stroke(
+                                width =
+                                    with(LocalDensity.current) {
+                                        2.dp.toPx()
+                                    },
+                                cap = StrokeCap.Round,
+                            )
+                        )
+                        Icon(
+                            painter = painterResource(R.drawable.close_20px),
+                            modifier = Modifier.size(20.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            contentDescription = null,
+                        )
+                    }
+                    Text(
+                        stringResource(
+                            if (state.unstickProgress < 1f) R.string.hold_to_close else R.string.release_to_close,
+                        ),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmallEmphasized,
+                        modifier = Modifier.animateContentSize(MaterialTheme.motionScheme.fastSpatialSpec()),
                     )
                 }
             }
